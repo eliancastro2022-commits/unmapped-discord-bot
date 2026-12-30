@@ -1,0 +1,21 @@
+{
+  "name": "unmapped-discord-bot",
+  "version": "1.0.0",
+  "description": "Bot do servidor oficial do UNMAPPED no Discord",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "discord.js": "^14.29.0"
+  },
+  "devDependencies": {
+    "ws": "8.23.4"
+  }
+}

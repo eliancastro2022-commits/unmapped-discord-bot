@@ -1,0 +1,30 @@
+{
+  "boasVindas": {
+    "titulo": "Mais um sobrevivente chegou",
+    "texto": "{pessoa}, bem-vindo ao servidor oficial do **UNMAPPED**. {regras}\n\nConheça o jogo em https://playunmapped.com",
+    "rodape": "Agora somos {total}"
+  },
+  "regras": {
+    "titulo": "Regras do servidor",
+    "itens": [
+      "**Respeite todo mundo.** Nada de ofensa, preconceito, ameaça ou perseguição.",
+      "**Sem spam.** Não repita mensagens, não marque pessoas à toa e não divulgue outros servidores.",
+      "**Conteúdo adequado.** Nada de conteúdo adulto, violento de verdade ou ilegal.",
+      "**Proteja seus dados.** Não publique dados pessoais, seus ou de outras pessoas.",
+      "**Use o canal certo.** Sugestões vão no fórum de sugestões; problemas com a equipe, no ticket.",
+      "**Sem trapaças.** Não divulgue cheats nem falhas. Achou uma falha? Conte à equipe por ticket."
+    ],
+    "rodape": "Ao clicar no botão, você confirma que leu e aceita as regras.",
+    "botao": "Li e aceito"
+  },
+  "cargos": {
+    "titulo": "Escolha seus cargos",
+    "texto": "Clique para receber um cargo. Clique de novo para tirar."
+  },
+  "tickets": {
+    "titulo": "Falar com a equipe",
+    "texto": "Problema na conta, denúncia ou assunto que não cabe em canal aberto? Abra um ticket. Só você e a equipe veem a conversa.",
+    "botao": "Abrir ticket",
+    "aberto": "{pessoa}, a equipe foi avisada e responde por aqui. Se tiver print ou vídeo, pode mandar."
+  }
+}

@@ -1,0 +1,27 @@
+# A cada mudança no main: testa e, se passar, reinicia o bot na hospedagem, que puxa a versão nova.
+name: Atualizar o bot
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Reiniciar o bot
+        env:
+          BOT_HOSTING_KEY: ${{ secrets.BOT_HOSTING_KEY }}
+        run: node ferramentas/atualizar.js

@@ -1,0 +1,22 @@
+{
+  "cor": "#C8743A",
+  "filtro": {
+    "ligado": true,
+    "muitasMensagens": { "quantidade": 6, "segundos": 5, "silenciarMinutos": 5 },
+    "mensagemRepetida": { "quantidade": 3, "segundos": 60, "silenciarMinutos": 10 },
+    "maximoDeMencoes": 5,
+    "bloquearConvites": true,
+    "convitesPermitidos": ["5KDX86Hdka"],
+    "linksDeNovatos": { "horasNoServidor": 24, "sitesPermitidos": ["playunmapped.com", "youtube.com", "youtu.be", "tenor.com", "giphy.com", "imgur.com", "steampowered.com"] },
+    "palavrasProibidas": []
+  },
+  "avisos": {
+    "validadeDias": 30,
+    "punicoes": [
+      { "avisos": 3, "silenciarMinutos": 60 },
+      { "avisos": 5, "silenciarMinutos": 1440 }
+    ]
+  },
+  "tickets": { "maximoAbertosPorPessoa": 1 },
+  "sugestoes": { "votos": ["👍", "👎"] }
+}

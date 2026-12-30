@@ -1,0 +1,39 @@
+import { quiet, Refusal } from './common.js';
+import * as moderation from './features/moderation.js';
+import * as roles from './features/roles.js';
+import * as setup from './features/setup.js';
+import * as suggestions from './features/suggestions.js';
+import * as tickets from './features/tickets.js';
+
+export const commands = [...setup.commands, ...moderation.commands, ...suggestions.commands];
+const byName = new Map(commands.map((command) => [command.data.name, command]));
+const buttons = { ...roles.buttons, ...tickets.buttons };
+const modals = { ...tickets.modals };
+
+/** "area:action:argument" -> what to do and with what. */
+function route(table, customId) {
+  const [area, action, argument] = customId.split(':');
+  return [table[`${area}:${action}`], argument];
+}
+
+async function handle(app, interaction) {
+  if (interaction.isAutocomplete()) return byName.get(interaction.commandName)?.autocomplete?.(app, interaction);
+  if (interaction.isChatInputCommand()) return byName.get(interaction.commandName)?.run(app, interaction);
+  const table = interaction.isButton() ? buttons : interaction.isModalSubmit() ? modals : {};
+  const [run, argument] = interaction.customId ? route(table, interaction.customId) : [];
+  return run?.(app, interaction, argument);
+}
+
+/** Everything somebody asks of the bot comes through here, and always gets an answer. */
+export async function onInteraction(app, interaction) {
+  if (interaction.guildId !== app.guild.id) return;
+  try {
+    await handle(app, interaction);
+  } catch (error) {
+    if (interaction.isAutocomplete()) return;
+    const known = error instanceof Refusal;
+    if (!known) console.error(`Erro em ${interaction.commandName ?? interaction.customId}:`, error);
+    const text = known ? error.message : error.code === 50013 || error.code === 50001 ? 'O Discord não me deixou fazer isso: falta permissão. A equipe pode conferir com `/configurar ver`.' : 'Algo deu errado aqui. Tente de novo; se continuar, avise a equipe.';
+    await (interaction.deferred || interaction.replied ? interaction.followUp(quiet(text)) : interaction.reply(quiet(text))).catch(() => {});
+  }
+}
