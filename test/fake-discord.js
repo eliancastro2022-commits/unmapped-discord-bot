@@ -8,6 +8,8 @@ let last = (BigInt(Date.now()) - 1420070400000n) << 22n;
 export const newId = () => String(++last);
 const bits = (...flags) => String(flags.reduce((all, flag) => all | flag, 0n));
 
+const EVERYTHING = Object.values(P).reduce((all, flag) => all | flag, 0n), FORBIDDEN = { status: 403, body: { code: 50013, message: 'Missing Permissions' } };
+
 /** The part of Discord that the bot uses, on this computer: it receives the requests of the real library and says what happens. */
 export class FakeDiscord {
   constructor() {
@@ -79,7 +81,13 @@ export class FakeDiscord {
       if (method === 'GET' && match[2]) { const one = list.find((entry) => entry.id === match[2]); return one ? { body: one } : { status: 404, body: { code: 10008, message: 'Unknown Message' } }; }
       if (method === 'GET') { const before = query.get('before'); return { body: [...list].reverse().filter((entry) => !before || BigInt(entry.id) < BigInt(before)).slice(0, Number(query.get('limit') ?? 50)) }; }
     }
-    if (path === `/guilds/${this.guildId}/channels` && method === 'POST') { const made = { id: newId(), guild_id: this.guildId, position: 0, ...body }; this.dispatch('CHANNEL_CREATE', made); return { body: made }; }
+    if (path === `/guilds/${this.guildId}/channels` && method === 'POST') { const made = { id: newId(), guild_id: this.guildId, position: 0, permission_overwrites: [], ...body }; if (this.strict) this.channels[made.name] = made; this.dispatch('CHANNEL_CREATE', made); return { body: made }; }
+    if (this.strict && path === `/guilds/${this.guildId}/roles` && method === 'POST') {
+      if (BigInt(body.permissions ?? 0) & ~this.base(this.members.get(this.botId))) return FORBIDDEN;
+      const made = { id: newId(), position: 1, managed: false, mentionable: false, flags: 0, color: 0, colors: { primary_color: 0 }, hoist: false, ...body }; this.roles[made.name] = made; this.dispatch('GUILD_ROLE_CREATE', { guild_id: this.guildId, role: made }); return { body: made };
+    }
+    if (this.strict && (match = /^\/channels\/(\d+)\/permissions\/(\d+)$/.exec(path)) && method === 'PUT') return this.overwrite(match[1], (list) => [...list.filter((entry) => entry.id !== match[2]), { allow: '0', deny: '0', ...body, id: match[2] }]) ?? {};
+    if (this.strict && (match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH' && body.permission_overwrites) return this.overwrite(match[1], () => body.permission_overwrites) ?? { body: this.channelOf(match[1]) };
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH') return { body: { ...this.threads?.get(match[1]), ...body, id: match[1] } };
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'DELETE') return { body: { id: match[1], type: 0, guild_id: this.guildId, name: 'x' } };
     if ((match = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method !== 'DELETE') { const id = match[1] === '@me' ? this.botId : match[1], member = this.members.get(id); return member ? { body: { ...member, ...body } } : { status: 404, body: { code: 10007, message: 'Unknown Member' } }; }
@@ -87,6 +95,30 @@ export class FakeDiscord {
     if (path.startsWith('/webhooks/')) return { body: this.message(this.channels.general.id, this.botId, body?.content ?? '', body ?? {}, false) };
     if (path.includes('/bans/') && method === 'GET') return { status: 404, body: { code: 10026, message: 'Unknown Ban' } };
     return {};
+  }
+
+  channelOf(id) { return Object.values(this.channels).find((channel) => channel.id === id); }
+  base(member) {
+    if (member.user.id === this.ownerId) return EVERYTHING;
+    const all = Object.values(this.roles).filter((role) => role.id === this.guildId || member.roles.includes(role.id)).reduce((sum, role) => sum | BigInt(role.permissions), 0n);
+    return all & P.Administrator ? EVERYTHING : all;
+  }
+  /** What somebody may do in a channel, by the rules that Discord publishes. */
+  may(member, channel) {
+    let all = this.base(member); if (all === EVERYTHING) return all;
+    const list = channel.permission_overwrites, put = (entries) => { const sum = (key) => entries.reduce((bitsOf, entry) => bitsOf | BigInt(entry[key]), 0n); all = (all & ~sum('deny')) | sum('allow'); };
+    put(list.filter((entry) => entry.id === this.guildId)); put(list.filter((entry) => entry.id !== this.guildId && member.roles.includes(entry.id))); put(list.filter((entry) => entry.id === member.user.id));
+    return all & P.ViewChannel ? all : 0n;
+  }
+  /** Changes the permissions of a channel, refusing what Discord refuses to a bot. The channels in step with their category follow it. */
+  overwrite(id, change) {
+    const channel = this.channelOf(id), bot = this.members.get(this.botId), before = channel.permission_overwrites, after = change(before), needed = P.ViewChannel | P.ManageRoles | (channel.type === 2 ? P.Connect : 0n);
+    if ((this.may(bot, channel) & needed) !== needed) return FORBIDDEN;
+    const own = this.base(bot), bitsIn = (entry) => BigInt(entry.allow) | BigInt(entry.deny), old = new Map(before.map((entry) => [entry.id, bitsIn(entry)]));
+    if (after.some((entry) => bitsIn(entry) & ~(old.get(entry.id) ?? 0n) & ~own)) return FORBIDDEN;
+    const same = JSON.stringify(before), followers = channel.type === 4 ? Object.values(this.channels).filter((entry) => entry.parent_id === id && JSON.stringify(entry.permission_overwrites) === same) : [];
+    for (const one of [channel, ...followers]) { one.permission_overwrites = structuredClone(after); this.dispatch('CHANNEL_UPDATE', one); }
+    return null;
   }
 
   message(channelId, authorId, content = '', more = {}, keep = true) {

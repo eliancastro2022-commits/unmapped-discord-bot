@@ -1,5 +1,6 @@
 import { ChannelType, parseEmoji, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 import { card, NEEDED, quiet, Refusal, roleProblem } from '../common.js';
+import { publish } from './build.js';
 import { MAX_ROLES, refreshRolesPanel, rolesPanel, rulesPanel } from './roles.js';
 import { ticketsPanel } from './tickets.js';
 
@@ -75,7 +76,7 @@ export function check(app) {
   return { lines, problems };
 }
 
-const KINDS = { regras: rulesPanel, cargos: (app) => rolesPanel(app.store), tickets: ticketsPanel };
+const KINDS = { regras: ['rules_panel', rulesPanel], cargos: ['roles_panel', (app) => rolesPanel(app.store)], tickets: ['tickets_panel', ticketsPanel] };
 
 async function panel(app, interaction) {
   const kind = interaction.options.getString('tipo'), channel = interaction.options.getChannel('canal') ?? interaction.channel;
@@ -84,8 +85,8 @@ async function panel(app, interaction) {
   if (!TEXT.includes(channel.type)) throw new Refusal('Escolha um canal de texto.');
   if (!channel.permissionsFor(app.guild.members.me).has([P.ViewChannel, P.SendMessages, P.EmbedLinks])) throw new Refusal(`Não tenho permissão para escrever em ${channel}.`);
   await interaction.deferReply({ flags: 64 });
-  const message = await channel.send(KINDS[kind](app));
-  if (kind === 'cargos') app.store.set('roles_panel', `${channel.id}/${message.id}`);
+  const [key, content] = KINDS[kind];
+  await publish(app, key, channel, content(app));
   await interaction.editReply(`Painel publicado em ${channel}.`);
 }
 

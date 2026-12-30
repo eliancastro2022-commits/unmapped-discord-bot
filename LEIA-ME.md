@@ -37,7 +37,15 @@ O andamento aparece na aba **Actions** daqui.
 
 ## Configurar no Discord
 
-Faça nesta ordem. Só quem pode gerenciar o servidor vê estes comandos.
+O jeito rápido é um comando só, `/montar`, que só administradores usam:
+
+1. Em **Configurações do servidor > Cargos > cargo do bot > Permissões**, ligue **Administrador** e salve. Sem isso o bot não entra nos canais com cadeado.
+2. Digite `/montar`. Ele mostra os cargos, os canais e quem vai ver e escrever em cada um. Nada muda até você clicar em **Montar**.
+3. Desligue o **Administrador** do bot e dê os cargos **Equipe** e **Testador** a quem for o caso.
+
+Ele aproveita os cargos e canais que já existem e não apaga nada. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
+
+Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê estes comandos.
 
 1. `/configurar canais`: escolha boas-vindas, regras, registro (um canal só da equipe), o fórum de sugestões que já existe e a categoria dos tickets.
 2. `/configurar cargos`: o cargo da equipe que atende os tickets e, se quiser, o cargo que a pessoa ganha ao aceitar as regras.
@@ -66,7 +74,7 @@ Apaga e avisa: convite para outro servidor, `@everyone` com link, mais de 5 marc
 - `textos.json`: tudo o que aparece nos painéis e nas boas-vindas, inclusive as regras.
 - `config.json`: cor, limites do filtro, palavras proibidas, punições.
 
-Mude aqui no GitHub: abra o arquivo, clique no lápis e salve em **Commit changes**; o bot se atualiza sozinho. Não mude pela aba **Files** da hospedagem, porque a próxima atualização desfaz. No PC, feche a janela do bot e abra `ligar.cmd` de novo. Painéis já publicados só mudam se forem publicados outra vez.
+Mude aqui no GitHub: abra o arquivo, clique no lápis e salve em **Commit changes**; o bot se atualiza sozinho. Não mude pela aba **Files** da hospedagem, porque a próxima atualização desfaz. No PC, feche a janela do bot e abra `ligar.cmd` de novo. Painéis já publicados só mudam com `/painel` ou `/montar` de novo; no mesmo canal, o painel que já existe é trocado.
 
 ## O que fica guardado
 
