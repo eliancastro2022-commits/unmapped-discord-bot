@@ -5,12 +5,13 @@ import * as roles from './features/roles.js';
 import * as say from './features/say.js';
 import * as setup from './features/setup.js';
 import * as suggestions from './features/suggestions.js';
+import * as testers from './features/testers.js';
 import * as tickets from './features/tickets.js';
 
 export const commands = [...build.commands, ...setup.commands, ...say.commands, ...moderation.commands, ...suggestions.commands];
 const byName = new Map(commands.map((command) => [command.data.name, command]));
-const buttons = { ...build.buttons, ...roles.buttons, ...tickets.buttons };
-const modals = { ...say.modals, ...tickets.modals };
+const buttons = { ...build.buttons, ...roles.buttons, ...testers.buttons, ...tickets.buttons };
+const modals = { ...say.modals, ...testers.modals, ...tickets.modals };
 
 /** "area:action:argument" -> what to do and with what. */
 function route(table, customId) {

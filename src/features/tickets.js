@@ -1,6 +1,7 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, escapeMarkdown, LabelBuilder, ModalBuilder, OverwriteType, PermissionFlagsBits as P, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { card, isStaff, quiet, record, Refusal } from '../common.js';
 import { config, fill, texts } from '../settings.js';
+import { usable } from './roles.js';
 
 const MAX_IN_TRANSCRIPT = 2000;
 const button = (action, id, label, style) => new ButtonBuilder().setCustomId(`ticket:${action}:${id}`).setLabel(label).setStyle(style);
@@ -9,7 +10,7 @@ export const ticketName = (id, prefix = 'ticket') => `${prefix}-${String(id).pad
 
 export const ticketsPanel = () => ({
   embeds: [card(texts.tickets.titulo, texts.tickets.texto)],
-  components: [row(new ButtonBuilder().setCustomId('ticket:open').setLabel(texts.tickets.botao).setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket:support').setLabel(texts.apoio.botao).setStyle(ButtonStyle.Success))],
+  components: [row(new ButtonBuilder().setCustomId('ticket:open').setLabel(texts.tickets.botao).setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket:support').setLabel(texts.apoio.botao).setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('test:ask').setLabel(texts.testes.botao).setStyle(ButtonStyle.Secondary))],
 });
 
 /** Refuses who already has enough open tickets. One whose channel was deleted by hand does not count. */
@@ -71,7 +72,7 @@ async function open(app, interaction, { subject, details, hello, prefix = 'ticke
     store.setTicketChannel(id, channel.id);
     await channel.send({
       content: `${fill(hello, { pessoa: `${user}` })}${staff ? ` <@&${staff}>` : ''}`,
-      embeds: [card(subject, details)], components: [row(button('claim', id, 'Assumir (equipe)', ButtonStyle.Primary), button('close', id, 'Fechar', ButtonStyle.Secondary))],
+      embeds: [card(subject, details)], components: [row(button('claim', id, 'Assumir (equipe)', ButtonStyle.Primary), button('close', id, 'Fechar', ButtonStyle.Secondary), ...(prefix === 'apoio' ? [button('supporter', id, 'Tornar apoiador (equipe)', ButtonStyle.Success)] : []))],
       allowedMentions: { users: [user.id], roles: staff ? [staff] : [] },
     });
   } catch (error) {
@@ -95,6 +96,20 @@ async function claim(app, interaction) {
   const ticket = ticketHere(app, interaction, true);
   if (!app.store.claimTicket(ticket.id, interaction.user.id)) throw new Refusal(ticket.claimedBy ? `<@${ticket.claimedBy}> já assumiu este ticket.` : 'Este ticket já foi fechado.');
   await interaction.reply({ embeds: [card(null, `${interaction.user} vai cuidar deste ticket.`)] });
+}
+
+async function makeSupporter(app, interaction) {
+  const ticket = ticketHere(app, interaction, true), roleId = app.store.get('supporter_role');
+  if (!roleId) throw new Refusal('Falta o cargo de apoiador. Use `/montar` para criar.');
+  const role = usable(app, roleId);
+  await interaction.deferReply();
+  const member = await app.guild.members.fetch(ticket.userId).catch(() => null);
+  if (!member) return interaction.editReply('Essa pessoa não está mais no servidor.');
+  if (member.roles.cache.has(roleId)) return interaction.editReply('Essa pessoa já é apoiadora.');
+  await member.roles.add(role, `Tornou-se apoiador com ${interaction.user.username}`);
+  const [panel] = (app.store.get('tickets_panel') ?? '').split('/');
+  await interaction.editReply({ content: fill(texts.apoio.aceito, { pessoa: `${member}`, suporte: panel ? `<#${panel}>` : 'suporte' }), allowedMentions: { users: [member.id] } });
+  await record(app, card('Novo apoiador', `${member}, por ${interaction.user}`));
 }
 
 /** Oldest first. */
@@ -161,5 +176,5 @@ export function onChannelDelete(app, channel) {
   if (ticket) app.store.closeTicket(ticket.id);
 }
 
-export const buttons = { 'ticket:open': ask, 'ticket:support': askSupport, 'ticket:claim': claim, 'ticket:close': close, 'ticket:reopen': reopen, 'ticket:delete': askDelete, 'ticket:erase': erase };
+export const buttons = { 'ticket:open': ask, 'ticket:support': askSupport, 'ticket:claim': claim, 'ticket:close': close, 'ticket:supporter': makeSupporter, 'ticket:reopen': reopen, 'ticket:delete': askDelete, 'ticket:erase': erase };
 export const modals = { 'ticket:new': create, 'ticket:offer': createSupport };

@@ -64,7 +64,7 @@ test('só administrador usa, pelo comando ou pelo botão', async () => {
 test('mostra o plano, e cancelar não muda nada', async () => {
   await administrator(world, true);
   const result = await world.command(owner, 'montar'), text = textOf(result);
-  for (const part of ['Equipe', 'Sobrevivente', 'Testador', '#cargos', '#suporte', 'categoria Tickets', '#registro']) assert.ok(text.includes(part), part);
+  for (const part of ['Equipe', 'Sobrevivente', 'Testador', 'Apoiador', '#pedidos-de-teste', '#cargos', '#suporte', 'categoria Tickets', '#registro']) assert.ok(text.includes(part), part);
   assert.doesNotMatch(text, /Não achei/); assert.deepEqual(shown(result).components[0].components.map((button) => button.custom_id), ['build:apply', 'build:cancel']);
   await world.click(owner, 'build:cancel'); assert.equal(changes().length, 0);
 });
@@ -76,7 +76,7 @@ function rights(member) {
 }
 function checkRights() {
   const role = (name) => Object.values(world.roles).find((entry) => entry.name === name), sorted = (...lists) => lists.flat().sort();
-  const everything = sorted(OPEN, FORUMS, MEMBERS, TESTS, 'avisos-de-teste', 'registro');
+  const everything = sorted(OPEN, FORUMS, MEMBERS, TESTS, 'avisos-de-teste', 'registro', 'pedidos-de-teste');
   assert.deepEqual(rights(world.person('novo')), { sees: sorted(OPEN, FORUMS), writes: [] });
   assert.deepEqual(rights(world.person('membro', [role('Sobrevivente')])), { sees: sorted(OPEN, FORUMS, MEMBERS), writes: sorted(FORUMS, MEMBERS) });
   assert.deepEqual(rights(world.person('testador', [role('Sobrevivente'), role('Testador')])), { sees: sorted(OPEN, FORUMS, MEMBERS, TESTS, 'avisos-de-teste'), writes: sorted(FORUMS, MEMBERS, TESTS) });
@@ -88,9 +88,10 @@ test('montar: cria o que falta e cada grupo vê e escreve só onde deve', async 
   checkRights();
   const by = (name) => world.channels[name].id, roleId = (name) => Object.values(world.roles).find((entry) => entry.name === name).id;
   assert.equal(store.get('welcome_channel'), by('boas-vindas')); assert.equal(store.get('rules_channel'), by('regras')); assert.equal(store.get('log_channel'), by('registro')); assert.equal(store.get('suggestions_forum'), by('sugestões')); assert.equal(store.get('ticket_category'), by('Tickets'));
+  assert.equal(store.get('applications_channel'), by('pedidos-de-teste')); assert.equal(store.get('supporter_role'), roleId('Apoiador')); assert.equal(store.get('tester_role'), roleId('Testador')); assert.equal(world.roles['Quero testar'], undefined);
   assert.equal(store.get('entry_role'), roleId('Sobrevivente')); assert.equal(store.get('staff_role'), roleId('Equipe'));
-  assert.deepEqual(store.selfRoles().map((entry) => entry.roleId).sort(), [roleId('Avisos de novidades'), roleId('Quero testar')].sort());
-  for (const name of ['Sobrevivente', 'Testador', 'Avisos de novidades', 'Quero testar']) assert.equal(BigInt(Object.values(world.roles).find((entry) => entry.name === name).permissions), 0n, name);
+  assert.deepEqual(store.selfRoles().map((entry) => entry.roleId).sort(), [roleId('Avisos de novidades')]);
+  for (const name of ['Sobrevivente', 'Testador', 'Apoiador', 'Avisos de novidades']) assert.equal(BigInt(Object.values(world.roles).find((entry) => entry.name === name).permissions), 0n, name);
   const [welcome] = world.sent(world.channels['boas-vindas']); assert.match(welcome.embeds[0].title, /Bem-vindo/); for (const name of ['regras', 'cargos', 'novidades', 'bastidores', 'sugestões', 'bugs', 'suporte']) assert.ok(welcome.embeds[0].description.includes(`<#${by(name)}>`), name); assert.doesNotMatch(welcome.embeds[0].description, /\{/);
   for (const [name, id] of [['regras', 'role:rules'], ['cargos', `role:toggle:${roleId('Avisos de novidades')}`], ['suporte', 'ticket:open'], ['suporte', 'ticket:support']]) assert.ok(JSON.stringify(world.sent(world.channels[name])).includes(id), name);
   for (const name of ['registro', 'Tickets', 'Equipe']) {
@@ -110,6 +111,13 @@ test('usar de novo não duplica nem muda nada', async () => {
   const first = world.requests.length, result = await build(); assert.match(shown(result).embeds[0].title, /Servidor montado/);
   const again = world.requests.slice(first).filter(({ method, path }) => method !== 'GET' && !/interactions|webhooks/.test(path)).filter(({ path }) => !path.startsWith(`/channels/${world.channels.registro.id}/messages`));
   assert.ok(again.every(({ method, path }) => method === 'PATCH' && path.includes('/messages/')), JSON.stringify(again.map(({ method, path }) => `${method} ${path}`))); assert.equal(again.length, 4); checkRights();
+});
+
+test('quem já tinha o cargo Quero testar no painel: ele sai do painel, mas não é apagado', async () => {
+  const old = { ...world.roles['Avisos de novidades'], id: newId(), name: 'Quero testar' }; world.roles['Quero testar'] = old; world.dispatch('GUILD_ROLE_CREATE', { guild_id: world.guildId, role: old }); store.addSelfRole(old.id, 'Quero testar', '🧪');
+  assert.match(textOf(await world.command(owner, 'montar')), /➖ <@&\d+> sai do painel/); const first = world.requests.length; await build();
+  assert.ok(!store.selfRoles().some((entry) => entry.roleId === old.id)); const [roleChannel] = store.get('roles_panel').split('/'), panel = world.requests.slice(first).find(({ method, path }) => method === 'PATCH' && path.startsWith(`/channels/${roleChannel}/messages/`));
+  assert.ok(!JSON.stringify(panel.body).includes(old.id)); assert.equal(world.did('DELETE', /\/roles\//).length, 0); assert.doesNotMatch(textOf(await world.command(owner, 'montar')), /➖/);
 });
 
 test('desfazer devolve as permissões de antes', async () => {

@@ -41,17 +41,26 @@ O jeito rápido é um comando só, `/montar`, que só administradores usam:
 
 1. Em **Configurações do servidor > Cargos > cargo do bot > Permissões**, ligue **Administrador** e salve. Sem isso o bot não entra nos canais com cadeado.
 2. Digite `/montar`. Ele mostra os cargos, os canais e quem vai ver e escrever em cada um. Nada muda até você clicar em **Montar**.
-3. Nas permissões do cargo do bot, desligue **Administrador** e ligue **Mencionar @everyone, @here e todos os cargos** (sem ela, a equipe não recebe o aviso de ticket novo). Depois dê os cargos **Equipe** e **Testador** a quem for o caso.
+3. Nas permissões do cargo do bot, desligue **Administrador** e ligue **Mencionar @everyone, @here e todos os cargos** (sem ela, a equipe não recebe o aviso de ticket novo). Depois dê o cargo **Equipe** a quem modera.
 
 Ele aproveita os cargos e canais que já existem e não apaga nada. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
 
 Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê estes comandos.
 
-1. `/configurar canais`: escolha boas-vindas, regras, registro (um canal só da equipe), o fórum de sugestões que já existe e a categoria dos tickets.
-2. `/configurar cargos`: o cargo da equipe que atende os tickets e, se quiser, o cargo que a pessoa ganha ao aceitar as regras.
+1. `/configurar canais`: escolha boas-vindas, regras, registro e pedidos de teste (dois canais só da equipe), o fórum de sugestões que já existe e a categoria dos tickets.
+2. `/configurar cargos`: o cargo da equipe que atende os tickets e, se quiser, os cargos de quem aceita as regras, de apoiador e de testador.
 3. `/configurar cargo-adicionar`: uma vez para cada cargo que as pessoas podem escolher.
 4. `/painel`: publique as boas-vindas, as regras, os cargos e os tickets.
 5. `/configurar ver`: mostra o que falta e o que está errado.
+
+## Apoiadores e testadores
+
+1. No canal de suporte, a pessoa clica em **Quero apoiar o projeto** e conversa com a equipe num canal privado.
+2. Se a equipe aceitar, clica ali mesmo em **Tornar apoiador**.
+3. Só apoiadores conseguem usar **Quero testar o jogo**, que abre um formulário com perguntas.
+4. O pedido chega no canal `pedidos-de-teste`, só da equipe, com os botões **Aprovar** (dá o cargo Testador) e **Recusar** (com motivo, se quiser). A pessoa recebe a resposta no privado. Quem foi recusado pode pedir de novo depois de 14 dias.
+
+As perguntas ficam em `textos.json`, em `testes`: até 5, do tipo `texto`, `longo` ou `lista`. O prazo fica em `config.json`.
 
 ## Falar pelo bot
 

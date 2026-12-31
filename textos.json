@@ -13,7 +13,7 @@
       "📢 As notícias saem em {novidades}, e o dia a dia do jogo em {bastidores}.",
       "💡 Tem uma ideia? Publique em {sugestoes}.",
       "🐞 Encontrou um erro? Conte em {bugs}.",
-      "🤝 Quer falar com a equipe ou apoiar o projeto? Vá em {suporte}."
+      "🤝 Quer falar com a equipe, apoiar o projeto ou testar o jogo? Vá em {suporte}."
     ],
     "botao": "Site oficial",
     "endereco": "https://playunmapped.com"
@@ -37,14 +37,31 @@
   },
   "tickets": {
     "titulo": "Falar com a equipe",
-    "texto": "Problema na conta, denúncia ou assunto que não cabe em canal aberto? Abra um ticket. Só você e a equipe veem a conversa.\n\n**Quer apoiar o projeto?** Arte, som, programação, divulgação ou outra ideia: clique em Quero apoiar o projeto e conte para a gente.",
+    "texto": "Problema na conta, denúncia ou assunto que não cabe em canal aberto? Abra um ticket. Só você e a equipe veem a conversa.\n\n**Quer apoiar o projeto?** Arte, som, programação, divulgação ou outra ideia: clique em Quero apoiar o projeto e conte para a gente.\n\n**Quer testar o jogo?** As vagas são para apoiadores. Quem já é apoiador responde a algumas perguntas, e a equipe avalia o pedido.",
     "botao": "Abrir ticket",
     "aberto": "{pessoa}, a equipe foi avisada e responde por aqui. Se tiver print ou vídeo, pode mandar."
   },
   "apoio": {
     "titulo": "Apoiar o UNMAPPED",
     "botao": "Quero apoiar o projeto",
-    "opcoes": ["Arte e modelos 3D", "Programação", "Som e música", "Vídeos e divulgação", "Testar o jogo", "Tradução", "Apoio financeiro", "Outra ideia"],
-    "aberto": "{pessoa}, obrigado por querer apoiar o UNMAPPED! A equipe foi avisada e responde por aqui. Se tiver exemplos do seu trabalho, pode mandar."
+    "opcoes": ["Arte e modelos 3D", "Programação", "Som e música", "Vídeos e divulgação", "Tradução", "Apoio financeiro", "Outra ideia"],
+    "aberto": "{pessoa}, obrigado por querer apoiar o UNMAPPED! A equipe foi avisada e responde por aqui. Se tiver exemplos do seu trabalho, pode mandar.",
+    "aceito": "{pessoa}, agora você é apoiador do UNMAPPED. Obrigado! Se quiser testar o jogo, faça o seu pedido em {suporte}."
+  },
+  "testes": {
+    "titulo": "Pedido para testar o UNMAPPED",
+    "botao": "Quero testar o jogo",
+    "perguntas": [
+      { "tipo": "texto", "pergunta": "Como é o seu PC?", "ajuda": "Processador, placa de vídeo e memória. Exemplo: Ryzen 5 5600, RTX 3060, 16 GB" },
+      { "tipo": "lista", "pergunta": "Quanto tempo por semana você pode testar?", "opcoes": ["Até 2 horas", "De 2 a 5 horas", "De 5 a 10 horas", "Mais de 10 horas"] },
+      { "tipo": "longo", "pergunta": "Que jogos de sobrevivência você já jogou?", "ajuda": "Conte também o que você gosta e o que não gosta neles." },
+      { "tipo": "longo", "pergunta": "Conte um erro que você achou em algum jogo", "ajuda": "O que você fez, o que esperava e o que aconteceu. É assim que a equipe precisa receber." },
+      { "tipo": "lista", "pergunta": "Você guarda segredo sobre os testes?", "ajuda": "Nada das versões de teste pode ser mostrado sem a equipe liberar.", "opcoes": ["Sim, combinado", "Não posso prometer"] }
+    ],
+    "soApoiadores": "As vagas de teste são para quem apoia o projeto. Clique em **Quero apoiar o projeto** e conte como quer ajudar; a equipe conversa com você.",
+    "jaTesta": "Você já é testador. Acompanhe os avisos nos canais de teste.",
+    "enviado": "Pedido enviado! A equipe vai ler com calma. A resposta chega no seu privado.",
+    "aprovado": "Boa notícia: seu pedido para testar o UNMAPPED foi aprovado! Os canais de teste já apareceram para você no servidor.",
+    "recusado": "Seu pedido para testar o UNMAPPED não foi aceito desta vez. Você pode pedir de novo em {dias}."
   }
 }

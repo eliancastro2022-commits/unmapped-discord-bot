@@ -37,7 +37,7 @@ export async function refreshRolesPanel(app) {
   } catch { return false; }
 }
 
-function usable(app, roleId) {
+export function usable(app, roleId) {
   const role = app.guild.roles.cache.get(roleId);
   if (!role) throw new Refusal('Esse cargo não existe mais. Avise a equipe.');
   // Checked at every click: the role may have gained powers since it was put on the panel.

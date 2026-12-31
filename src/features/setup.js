@@ -11,9 +11,12 @@ const CHANNELS = [
   ['regras', 'rules_channel', 'Canal das regras', TEXT],
   ['registro', 'log_channel', 'Canal só da equipe, com tudo o que o bot fez', TEXT],
   ['sugestoes', 'suggestions_forum', 'O fórum de sugestões que já existe', [ChannelType.GuildForum]],
+  ['pedidos_teste', 'applications_channel', 'Canal só da equipe, onde chegam os pedidos de teste', TEXT],
   ['tickets', 'ticket_category', 'Categoria onde os tickets são criados', [ChannelType.GuildCategory]],
 ];
-const ROLES = [['equipe', 'staff_role', 'Cargo de quem atende os tickets'], ['entrada', 'entry_role', 'Cargo que a pessoa recebe ao aceitar as regras']];
+const ROLES = [['equipe', 'staff_role', 'Cargo de quem atende os tickets'], ['entrada', 'entry_role', 'Cargo que a pessoa recebe ao aceitar as regras'], ['apoiador', 'supporter_role', 'Cargo de quem apoia o projeto e pode pedir para testar'], ['testador', 'tester_role', 'Cargo de quem teve o pedido de teste aprovado']];
+/** The bot gives these to people: they must be harmless. */
+const GIVEN = ['entry_role', 'supporter_role', 'tester_role'];
 
 function validEmoji(text) {
   if (/^<a?:\w{2,32}:\d{17,20}>$/.test(text)) return parseEmoji(text) !== null;
@@ -25,7 +28,7 @@ async function setAll(app, interaction, list, kind) {
   if (!chosen.length) throw new Refusal('Escolha pelo menos uma opção.');
   const done = chosen.map(([option, key]) => {
     const value = kind === 'channel' ? interaction.options.getChannel(option) : interaction.options.getRole(option);
-    if (key === 'entry_role') { const problem = roleProblem(value, app.guild.members.me); if (problem) throw new Refusal(`Não posso entregar o cargo de entrada: ${problem}.`); }
+    if (GIVEN.includes(key)) { const problem = roleProblem(value, app.guild.members.me); if (problem) throw new Refusal(`Não posso entregar ${value}: ${problem}.`); }
     if (key === 'staff_role' && value.id === app.guild.id) throw new Refusal('O @everyone não pode ser a equipe: todos veriam os tickets.');
     return [key, value];
   });
@@ -59,13 +62,13 @@ export function check(app) {
     const id = store.get(key), channel = id && guild.channels.cache.get(id);
     if (id && !channel) problems.push(`O canal de "${description}" foi apagado. Escolha outro.`);
     else if (channel && TEXT.includes(channel.type) && !channel.permissionsFor(me).has([P.ViewChannel, P.SendMessages, P.EmbedLinks])) problems.push(`Não consigo escrever em ${channel}.`);
-    if (key === 'log_channel' && channel?.permissionsFor(guild.id)?.has(P.ViewChannel)) problems.push(`Todo mundo consegue ver ${channel}, o canal de registro. Deixe só para a equipe.`);
+    if (['log_channel', 'applications_channel'].includes(key) && channel?.permissionsFor(guild.id)?.has(P.ViewChannel)) problems.push(`Todo mundo consegue ver ${channel}. Deixe só para a equipe.`);
     return `${channel ? '✅' : '▫️'} ${description}: ${channel ?? 'não escolhido'}`;
   });
   for (const [, key, description] of ROLES) {
     const id = store.get(key), role = id && guild.roles.cache.get(id);
     if (id && !role) problems.push(`O cargo de "${description}" foi apagado. Escolha outro.`);
-    if (role && key === 'entry_role') { const problem = roleProblem(role, me); if (problem) problems.push(`Cargo de entrada: ${problem}.`); }
+    if (role && GIVEN.includes(key)) { const problem = roleProblem(role, me); if (problem) problems.push(`${role}: ${problem}.`); }
     lines.push(`${role ? '✅' : '▫️'} ${description}: ${role ?? 'não escolhido'}`);
   }
   for (const { roleId, label } of store.selfRoles()) {

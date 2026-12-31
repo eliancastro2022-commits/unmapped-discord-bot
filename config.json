@@ -18,5 +18,6 @@
     ]
   },
   "tickets": { "maximoAbertosPorPessoa": 1 },
+  "testes": { "diasParaPedirDeNovo": 14 },
   "sugestoes": { "votos": ["👍", "👎"] }
 }

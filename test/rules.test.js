@@ -61,6 +61,9 @@ test('a memória guarda avisos e tickets', () => {
 test('textos e comandos', () => {
   assert.equal(fill('{a} e {b}', { a: 1 }), '1 e {b}'); assert.equal(minutesText(1440), '1 dia'); assert.equal(minutesText(90), '90 minutos'); assert.equal(minutesText(60), '1 hora');
   assert.ok(texts.regras.itens.length > 0);
+  // What Discord takes in a form.
+  assert.ok(texts.testes.perguntas.length <= 5); assert.ok(texts.testes.titulo.length <= 45);
+  for (const { tipo, pergunta, ajuda = '', opcoes = ['x'] } of texts.testes.perguntas) { assert.ok(['texto', 'longo', 'lista'].includes(tipo), pergunta); assert.ok(pergunta.length <= 45 && ajuda.length <= 100 && opcoes.length > 0 && opcoes.length <= 25, pergunta); }
   const names = commands.map((command) => command.data.toJSON());
   assert.equal(new Set(names.map((command) => command.name)).size, names.length);
   // Nothing here is for everybody: people use the buttons.

@@ -23,11 +23,12 @@ test('registra os comandos no servidor', () => {
 });
 
 test('configurar: guarda canais e cargos e recusa o que é perigoso', async () => {
-  const { said } = await world.command(owner, 'configurar', [['canais', 'sub', [['boas_vindas', 'channel', channels.hello], ['regras', 'channel', channels.rules], ['registro', 'channel', channels.log], ['sugestoes', 'channel', channels.forum], ['tickets', 'channel', channels.tickets]]]]);
+  const { said } = await world.command(owner, 'configurar', [['canais', 'sub', [['boas_vindas', 'channel', channels.hello], ['regras', 'channel', channels.rules], ['registro', 'channel', channels.log], ['sugestoes', 'channel', channels.forum], ['tickets', 'channel', channels.tickets], ['pedidos_teste', 'channel', channels.log]]]]);
   assert.match(said, /Guardado/); assert.equal(store.get('suggestions_forum'), channels.forum.id);
   const roleSet = (name, role) => world.command(owner, 'configurar', [['cargos', 'sub', [[name, 'role', role]]]]);
   assert.match((await roleSet('entrada', roles.mod)).said, /poderes de equipe/); assert.match((await roleSet('entrada', roles.high)).said, /acima do cargo do bot/); assert.equal(store.get('entry_role'), null);
   assert.match((await roleSet('equipe', roles.everyone)).said, /@everyone/); assert.equal(store.get('staff_role'), null);
+  assert.match((await roleSet('testador', roles.mod)).said, /poderes de equipe/); await roleSet('apoiador', roles.news); await roleSet('testador', roles.news);
   await roleSet('entrada', roles.player); await roleSet('equipe', roles.staff);
   assert.equal(store.get('entry_role'), roles.player.id); assert.equal(store.get('staff_role'), roles.staff.id);
   const view = await world.command(owner, 'configurar', [['ver', 'sub', []]]), card = view.answers[0].body.data.embeds[0].description;
@@ -111,7 +112,7 @@ test('ticket: privado, um por pessoa, conversa guardada, e só a equipe apaga', 
 
 test('apoiar o projeto: botão próprio, com as suas perguntas e o seu canal', async () => {
   await world.command(owner, 'painel', [['tipo', 'string', 'tickets']]);
-  assert.deepEqual(world.sent(channels.general).at(-1).components[0].components.map((entry) => entry.custom_id), ['ticket:open', 'ticket:support']);
+  assert.deepEqual(world.sent(channels.general).at(-1).components[0].components.map((entry) => entry.custom_id), ['ticket:open', 'ticket:support', 'test:ask']);
   const person = world.person('hugo'), form = (await world.click(person, 'ticket:support')).answers[0].body; assert.equal(form.type, 9); assert.equal(form.data.custom_id, 'ticket:offer');
   const [area] = form.data.components[0].component.options, first = world.requests.length;
   assert.match((await world.submit(person, 'ticket:offer', { area: [area.value], details: 'Modelo armas no Blender', link: 'https://exemplo.com/obra' })).said, /Ticket aberto/);

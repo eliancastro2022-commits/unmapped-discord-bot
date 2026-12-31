@@ -11,6 +11,8 @@ CREATE INDEX IF NOT EXISTS warnings_by_user ON warnings (user_id, at);
 CREATE TABLE IF NOT EXISTS tickets (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, channel_id TEXT UNIQUE, subject TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open', claimed_by TEXT, opened_at INTEGER NOT NULL, closed_at INTEGER);
+CREATE TABLE IF NOT EXISTS applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', at INTEGER NOT NULL, decided_by TEXT, decided_at INTEGER);
 `;
 
 /** Everything the bot must remember after it is turned off. */
@@ -43,6 +45,15 @@ export class Store {
   }
   warnings(userId, since = 0) { return this.db.prepare('SELECT id, by_id AS byId, reason, at FROM warnings WHERE user_id = ? AND at >= ? ORDER BY at').all(userId, since); }
   removeWarning(id) { return this.db.prepare('DELETE FROM warnings WHERE id = ?').run(id).changes > 0; }
+
+  // ---- Requests for a place in the tests. The answers are only in the channel of the staff
+  addApplication(userId) { return Number(this.db.prepare('INSERT INTO applications (user_id, at) VALUES (?, ?)').run(userId, Date.now()).lastInsertRowid); }
+  dropApplication(id) { this.db.prepare('DELETE FROM applications WHERE id = ?').run(id); }
+  application(id) { return this.db.prepare('SELECT id, user_id AS userId, status FROM applications WHERE id = ?').get(id) ?? null; }
+  lastApplication(userId) { return this.db.prepare('SELECT id, status, decided_at AS decidedAt FROM applications WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(userId) ?? null; }
+  /** False if somebody was faster. */
+  decideApplication(id, status, staffId) { return this.db.prepare(`UPDATE applications SET status = ?, decided_by = ?, decided_at = ? WHERE id = ? AND status = 'open'`).run(status, staffId, Date.now(), id).changes > 0; }
+  undecideApplication(id) { this.db.prepare(`UPDATE applications SET status = 'open', decided_by = NULL, decided_at = NULL WHERE id = ?`).run(id); }
 
   // ---- Tickets
   addTicket(userId, subject) {

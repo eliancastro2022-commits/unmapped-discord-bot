@@ -12,10 +12,14 @@ const SCOPE = [...READ, ...WRITE, ...THREADS, ...TALK];
 const ROLES = [
   { key: 'staff', name: 'Equipe', keep: 'staff_role', known: /^(equipe|staff|moderador|moderadora|moderadores|moderacao|mod|mods)$/, about: 'cuida dos tickets, apaga mensagens e silencia', more: { hoist: true, permissions: [P.ManageMessages, P.ManageThreads, P.ModerateMembers] } },
   { key: 'member', name: 'Sobrevivente', keep: 'entry_role', known: /^(sobreviventes?|membros?|jogador|jogadores|players?|verificados?)$/, about: 'quem aceita as regras recebe', given: true },
-  { key: 'tester', name: 'Testador', keep: 'tester_role', known: /^(testador|testadora|testadores|testers?|playtesters?)$/, about: 'você entrega a quem vai testar o jogo' },
+  { key: 'tester', name: 'Testador', keep: 'tester_role', known: /^(testador|testadora|testadores|testers?|playtesters?)$/, about: 'recebe quem tiver o pedido de teste aprovado', given: true },
+  { key: 'supporter', name: 'Apoiador', keep: 'supporter_role', known: /^(apoiador|apoiadora|apoiadores|supporters?)$/, about: 'a equipe dá a quem apoia o projeto; só ele pode pedir para testar', more: { hoist: true, permissions: [] }, given: true },
   { key: 'news', name: 'Avisos de novidades', known: /^avisosdenovidades$/, about: 'cada pessoa escolhe', emoji: '🔔', given: true },
-  { key: 'wants', name: 'Quero testar', known: /^querotestar$/, about: 'cada pessoa escolhe; mostra quem quer uma vaga de teste', emoji: '🧪', given: true },
 ];
+
+/** Roles that people could choose before and that now have another way. They leave the panel; nobody deletes them. */
+const RETIRED = /^querotestar$/;
+const retired = (app) => app.store.selfRoles().filter(({ label }) => RETIRED.test(plain(label)));
 
 /** What each group may do. Who is not written there gets nothing of its own and follows @everyone. */
 const MODES = {
@@ -48,6 +52,7 @@ const LAYOUT = [
   { name: 'sala-de-teste', types: VOICE, mode: 'testers' },
   { name: 'Equipe', types: CATEGORY, mode: 'staff', create: true },
   { name: 'registro', types: TEXT, mode: 'staff', keep: 'log_channel', create: true, under: 'Equipe' },
+  { name: 'pedidos-de-teste', types: TEXT, mode: 'staff', keep: 'applications_channel', create: true, under: 'Equipe' },
   { name: 'Tickets', types: CATEGORY, mode: 'staff', keep: 'ticket_category', create: true },
 ];
 
@@ -89,13 +94,14 @@ function look(app) {
   }
   const closed = channels.filter(({ channel }) => channel && !channel.permissionsFor(me).has([P.ViewChannel, P.ManageRoles, ...(VOICE.includes(channel.type) ? [P.Connect] : [])])).map(({ channel }) => channel.name);
   if (closed.length) problems.push(`Não tenho acesso a: ${closed.join(', ')}. Em **Configurações do servidor > Cargos > ${me.roles.botRole?.name ?? me.displayName} > Permissões**, ligue **Administrador**, salve e use \`/montar\` de novo. Depois de montar, desligue: não preciso mais dele.`);
-  return { channels, roles, problems };
+  return { channels, roles, problems, leaving: retired(app) };
 }
 
-function describe({ channels, roles, problems }) {
+function describe({ channels, roles, problems, leaving }) {
   const lines = ['**Cargos**', ...roles.map(({ spec, role }) => `${role ? `✅ ${role} (já existe)` : `➕ ${spec.name}`}: ${spec.about}`)];
   const fresh = channels.filter(({ spec, channel }) => spec.create && !channel).map(({ spec }) => `${spec.types === CATEGORY ? 'categoria ' : '#'}${spec.name}`);
   if (fresh.length) lines.push('', `**Vou criar:** ${fresh.join(', ')}`);
+  for (const { roleId } of leaving) lines.push(`➖ <@&${roleId}> sai do painel de cargos: testar agora é um pedido com perguntas, no suporte. O cargo continua existindo; apague se quiser.`);
   if (roles.some(({ role }) => role)) lines.push('Não mudo os poderes dos cargos que já existem.');
   lines.push('', '**Quem vê e quem escreve**');
   for (const [mode, { title }] of Object.entries(MODES)) {
@@ -103,7 +109,7 @@ function describe({ channels, roles, problems }) {
     if (mode === 'staff') names.push('os tickets');
     if (names.length) lines.push(`${title}: ${names.join(', ')}`);
   }
-  lines.push('', '**Mensagens fixas:** boas-vindas, regras, cargos e suporte (tickets e apoio ao projeto), cada uma no seu canal.');
+  lines.push('', '**Mensagens fixas:** boas-vindas, regras, cargos e suporte (tickets, apoio e pedido de teste), cada uma no seu canal.');
   const absent = channels.filter(({ spec, channel }) => !channel && !spec.create).map(({ spec }) => spec.name);
   if (absent.length) lines.push('', `Não achei e vou pular: ${absent.join(', ')}.`);
   if (problems.length) lines.push('', '**Antes de continuar**', ...problems.map((problem) => `⚠️ ${problem}`));
@@ -170,6 +176,7 @@ async function apply(app, interaction) {
       if (spec.keep) store.set(spec.keep, entry.role.id);
       if (spec.emoji && !store.selfRoles().some(({ roleId }) => roleId === entry.role.id)) store.addSelfRole(entry.role.id, spec.name, spec.emoji);
     }
+    for (const { roleId } of found.leaving) store.removeSelfRole(roleId);
     // Without them a door would be closed with nobody holding the key.
     if (!ids.staff || !ids.member || !ids.tester) return interaction.editReply({ embeds: [card('Não deu para montar', `O Discord não me deixou criar: ${failed.join(', ')}. Não mexi nos canais.`)] });
 
@@ -192,7 +199,7 @@ async function apply(app, interaction) {
     const admin = guild.members.me.permissions.has(P.Administrator);
     const notifies = guild.members.me.roles.cache.some((role) => role.permissions.has(P.MentionEveryone, false));
     const change = [...(admin ? ['desligue **Administrador**, que não preciso mais'] : []), ...(notifies ? [] : ['ligue **Mencionar @everyone, @here e todos os cargos**, senão a equipe não recebe o aviso de ticket novo'])];
-    const next = failed.length ? ['Depois que tudo terminar, desligue o **Administrador**.'] : [`Dê o cargo <@&${ids.staff}> a quem modera e <@&${ids.tester}> a quem vai testar.`, ...(change.length ? [`Nas permissões do meu cargo: ${change.join('; ')}.`] : []), 'Confira com `/configurar ver`. Se algo ficou estranho, `/montar acao:Desfazer` devolve as permissões de antes.'];
+    const next = failed.length ? ['Depois que tudo terminar, desligue o **Administrador**.'] : [`Dê o cargo <@&${ids.staff}> a quem modera. Os pedidos de teste chegam em ${at['pedidos-de-teste'] ?? 'pedidos-de-teste'}, com os botões de aprovar e recusar.`, ...(change.length ? [`Nas permissões do meu cargo: ${change.join('; ')}.`] : []), 'Confira com `/configurar ver`. Se algo ficou estranho, `/montar acao:Desfazer` devolve as permissões de antes.'];
     const text = `${failed.length ? `⚠️ O Discord não me deixou fazer: ${failed.join(', ')}. O resto está pronto. Ligue o **Administrador** no meu cargo e use \`/montar\` de novo: só faço o que falta.` : 'Cargos, canais, permissões e painéis prontos.'}\n\n**Agora**\n${next.map((line, index) => `${index + 1}. ${line}`).join('\n')}`;
     await interaction.editReply({ embeds: [card(failed.length ? 'Quase pronto' : 'Servidor montado', text)] });
     await record(app, card('Servidor montado', `Por ${interaction.user}, com \`/montar\`.${failed.length ? ` Faltou: ${failed.join(', ')}.` : ''}`));
