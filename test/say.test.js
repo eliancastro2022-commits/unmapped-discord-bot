@@ -53,5 +53,5 @@ test('/say2: só o texto já basta, e arquivo grande demais é recusado', async 
 test('avisa quando a marcação não chega a ninguém, e o /configurar ver diz o que ligar', async () => {
   roles.bot.permissions = String(BigInt(roles.bot.permissions) & ~P.MentionEveryone); world.dispatch('GUILD_ROLE_UPDATE', { guild_id: world.guildId, role: roles.bot }); await world.quiet();
   assert.match((await say(owner, `<@&${roles.news.id}> saiu`)).said, /ninguém recebeu o aviso/); assert.doesNotMatch((await say(owner, 'sem marcar')).said, /⚠️/);
-  assert.match((await world.command(owner, 'configurar', [['ver', 'sub', []]])).answers[0].body.data.embeds[0].description, /Mencionar @everyone/);
+  assert.match((await world.command(owner, 'configurar', [['ver', 'sub', []]])).answers.at(-1).body.embeds[0].description, /Mencionar @everyone/);
 });

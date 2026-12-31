@@ -4,19 +4,20 @@ import { NEEDED } from './common.js';
 import { Filter, onMessage } from './features/filter.js';
 import { onThread } from './features/suggestions.js';
 import { onChannelDelete } from './features/tickets.js';
+import { onMessageDelete, onTicketMessage } from './features/translation.js';
 import { onJoin, onLeave } from './features/welcome.js';
 
 const INTENTS_OFF = 'O Discord recusou a conexão: ligue "Server Members Intent" e "Message Content Intent" na página do bot, em Bot > Privileged Gateway Intents.';
 
-/** The bot, not connected yet. stop: called with the reason when it cannot go on, and with true if trying again later may work. hint: added to the line that says it is on. options: for the tests, which bring a Discord of their own. */
-export function createBot({ store, serverId, stop, hint = '', options = {} }) {
+/** The bot, not connected yet. stop: called with the reason when it cannot go on, and with true if trying again later may work. hint: added to the line that says it is on. options: for the tests, which bring a Discord of their own. translator: without it the tickets are not translated. */
+export function createBot({ store, serverId, stop, hint = '', translator = null, options = {} }) {
   const client = new Client({
     intents: [I.Guilds, I.GuildMembers, I.GuildMessages, I.MessageContent],
     // Nobody is notified by what the bot writes, unless the message asks for it.
     allowedMentions: { parse: [], repliedUser: false },
     ...options,
   });
-  const app = { client, guild: null, store };
+  const app = { client, guild: null, store, translator };
   const filter = new Filter();
   setInterval(() => filter.sweep(), 60_000).unref();
 
@@ -48,6 +49,9 @@ export function createBot({ store, serverId, stop, hint = '', options = {} }) {
   on(Events.ThreadCreate, (thread, isNew) => onThread(app, thread, isNew), ofFirst);
   on(Events.ChannelDelete, (channel) => onChannelDelete(app, channel), ofFirst);
   on(Events.MessageCreate, (message) => onMessage(app, filter, message), ofFirst);
+  on(Events.MessageCreate, (message) => onTicketMessage(app, message), ofFirst);
+  on(Events.MessageDelete, (message) => onMessageDelete(app, message), ofFirst);
+  on(Events.MessageUpdate, (before, after) => before.content !== after.content && onTicketMessage(app, after, true), (before, after) => after.guild);
   on(Events.MessageUpdate, (before, after) => before.content !== after.content && onMessage(app, filter, after, true), (before, after) => after.guild);
   on(Events.InteractionCreate, (interaction) => onInteraction(app, interaction), ofFirst);
 

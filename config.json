@@ -1,5 +1,9 @@
 {
   "cor": "#C8743A",
+  "idiomas": [
+    { "codigo": "pt", "nome": "Português", "bandeira": "🇧🇷", "chat": "chat", "deepl": "PT-BR" },
+    { "codigo": "en", "nome": "English", "bandeira": "🇺🇸", "chat": "chat-en", "deepl": "EN-US" }
+  ],
   "filtro": {
     "ligado": true,
     "muitasMensagens": { "quantidade": 6, "segundos": 5, "silenciarMinutos": 5 },

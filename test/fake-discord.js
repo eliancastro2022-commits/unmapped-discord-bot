@@ -13,7 +13,7 @@ const EVERYTHING = Object.values(P).reduce((all, flag) => all | flag, 0n), FORBI
 /** The part of Discord that the bot uses, on this computer: it receives the requests of the real library and says what happens. */
 export class FakeDiscord {
   constructor() {
-    this.requests = []; this.messages = new Map(); this.sequence = 0; this.refuse = null;
+    this.requests = []; this.locales = new Map(); this.messages = new Map(); this.sequence = 0; this.refuse = null;
     this.guildId = newId(); this.botId = newId(); this.ownerId = newId();
     const role = (name, position, permissions = '0', managed = false) => ({ id: newId(), name, position, permissions, managed, color: 0, colors: { primary_color: 0 }, hoist: false, mentionable: false, flags: 0 });
     this.roles = {
@@ -30,7 +30,8 @@ export class FakeDiscord {
     this.person('unmapped-bot', [this.roles.bot], { id: this.botId, bot: true }); this.person('dona', [], { id: this.ownerId });
   }
 
-  person(username, roles = [], { id = newId(), bot = false, hours = 1000 } = {}) {
+  person(username, roles = [], { id = newId(), bot = false, hours = 1000, locale = 'pt-BR' } = {}) {
+    this.locales.set(id, locale);
     const member = { user: { id, username, discriminator: '0', global_name: username, avatar: null, bot }, roles: roles.map((role) => role.id), joined_at: new Date(Date.now() - hours * 3_600_000).toISOString(), deaf: false, mute: false, flags: 0, nick: null };
     this.members.set(id, member); return member;
   }
@@ -56,6 +57,7 @@ export class FakeDiscord {
       socket.on('message', (data) => {
         const { op } = JSON.parse(data);
         if (op === 1) socket.send(JSON.stringify({ op: 11 }));
+        if (op === 8) this.dispatch('GUILD_MEMBERS_CHUNK', { guild_id: this.guildId, members: [...this.members.values()], chunk_index: 0, chunk_count: 1, nonce: JSON.parse(data).d.nonce });
         if (op !== 2) return;
         if (this.noIntents) return socket.close(4014);
         this.dispatch('READY', { v: 10, user: this.members.get(this.botId).user, guilds: this.outside ? [] : [{ id: this.guildId, unavailable: true }], session_id: 's', resume_gateway_url: `ws://127.0.0.1:${this.port}`, application: { id: this.botId, flags: 0 } });
@@ -98,6 +100,10 @@ export class FakeDiscord {
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH') return { body: { ...this.threads?.get(match[1]), ...body, id: match[1] } };
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'DELETE') return { body: { id: match[1], type: 0, guild_id: this.guildId, name: 'x' } };
     if ((match = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method !== 'DELETE') { const id = match[1] === '@me' ? this.botId : match[1], member = this.members.get(id); return member ? { body: { ...member, ...body } } : { status: 404, body: { code: 10007, message: 'Unknown Member' } }; }
+    if (this.strict && (match = /^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/.exec(path)) && this.members.has(match[1])) {
+      const member = this.members.get(match[1]); member.roles = [...member.roles.filter((id) => id !== match[2]), ...(method === 'PUT' ? [match[2]] : [])]; this.dispatch('GUILD_MEMBER_UPDATE', { ...member, guild_id: this.guildId }); return {};
+    }
+    if (this.strict && path === `/guilds/${this.guildId}/channels` && method === 'PATCH') { for (const { id, position } of body) this.channelOf(id).position = position; return {}; }
     if (path.endsWith('/commands') && method === 'PUT') return { body: body.map((command) => ({ ...command, id: newId(), application_id: this.botId, version: newId(), guild_id: this.guildId })) };
     if (path.startsWith('/webhooks/')) return { body: this.message(this.channels.general.id, this.botId, body?.content ?? '', body ?? {}, false) };
     if (path.includes('/bans/') && method === 'GET') return { status: 404, body: { code: 10026, message: 'Unknown Ban' } };
@@ -145,7 +151,7 @@ export class FakeDiscord {
   /** Somebody uses a command, a button or a form. The answer of the bot is what the promise gives. */
   async interact(member, type, data, { channel = this.channels.general, message } = {}) {
     const id = newId(), first = this.requests.length;
-    this.dispatch('INTERACTION_CREATE', { id, application_id: this.botId, type, data, guild_id: this.guildId, guild: { id: this.guildId, locale: 'pt-BR', features: [] }, channel_id: channel.id, channel, member: { ...member, permissions: this.permissionsOf(member) }, token: `t${id}`, version: 1, message, app_permissions: '0', locale: 'pt-BR', entitlements: [], authorizing_integration_owners: {}, attachment_size_limit: 10_000_000 });
+    this.dispatch('INTERACTION_CREATE', { id, application_id: this.botId, type, data, guild_id: this.guildId, guild: { id: this.guildId, locale: 'pt-BR', features: [] }, channel_id: channel.id, channel, member: { ...member, permissions: this.permissionsOf(member) }, token: `t${id}`, version: 1, message, app_permissions: '0', locale: this.locales.get(member.user.id), entitlements: [], authorizing_integration_owners: {}, attachment_size_limit: 10_000_000 });
     await this.quiet();
     const mine = this.requests.slice(first).filter((request) => request.path.includes(`t${id}`));
     return { said: mine.map((request) => request.body?.data?.content ?? request.body?.content ?? '').filter(Boolean).join('\n'), answers: mine, requests: this.requests.slice(first) };
@@ -171,4 +177,19 @@ export class FakeDiscord {
   }
   sent(channel) { return this.requests.filter((request) => request.method === 'POST' && request.path === `/channels/${channel.id}/messages`).map((request) => request.body); }
   did(method, pattern) { return this.requests.filter((request) => request.method === method && pattern.test(request.path)); }
+}
+
+/** The official server as it was on 30/12/2026: the channels with a padlock are closed to everybody, the bot included. */
+export function official() {
+  const world = new FakeDiscord(); world.strict = true;
+  const { everyone, bot } = world.roles;
+  everyone.permissions = bits(P.ViewChannel, P.SendMessages, P.SendMessagesInThreads, P.ReadMessageHistory, P.CreatePublicThreads, P.CreatePrivateThreads, P.Connect, P.Speak, P.AddReactions, P.AttachFiles, P.EmbedLinks);
+  world.roles = { everyone, bot: { ...bot, position: 3 } };
+  const lock = () => [{ id: world.guildId, type: 0, allow: '0', deny: bits(P.ViewChannel) }];
+  const channel = (name, type, parent, closed) => ({ id: newId(), guild_id: world.guildId, name, type, position: 0, parent_id: parent?.id ?? null, permission_overwrites: closed ? lock() : [], ...(type === 15 ? { available_tags: [] } : {}) });
+  const start = channel('📌 INÍCIO', 4), work = channel('Desenvolvimento', 4), people = channel('Comunidade', 4, null, true), tests = channel('Testes', 4, null, true);
+  const list = [start, work, people, tests, channel('boas-vindas', 0, start), channel('regras', 0, start), channel('novidades', 0, start), channel('sugestões', 15, work), channel('bugs', 15, work), channel('bastidores', 0, work),
+    channel('chat', 0, people, true), channel('prints-clips', 0, people, true), channel('sala geral', 2, people, true), channel('feedback', 15, tests, true), channel('avisos-de-teste', 0, tests, true), channel('sala-de-teste', 2, tests, true)];
+  world.channels = Object.fromEntries(list.map((entry) => [entry.name, entry])); world.channels.general = world.channels.bastidores;
+  return world;
 }

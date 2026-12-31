@@ -1,0 +1,170 @@
+{
+  "inicio": {
+    "titulo": "Welcome to UNMAPPED",
+    "texto": "This is the official server of the first-person, open-world survival game, which is still in development.",
+    "itens": [
+      "🌎 Pick your language with the buttons below. It opens your chat.",
+      "📜 Read {regras} and click **I have read and accept** to unlock the chat.",
+      "🔔 Choose your alerts in {cargos}.",
+      "📢 News comes out in {novidades}, and the day to day of the game in {bastidores}.",
+      "💡 Got an idea? Post it in {sugestoes}.",
+      "🐞 Found a bug? Tell us in {bugs}.",
+      "🤝 Want to talk to the team, support the project or test the game? Go to {suporte}."
+    ],
+    "botao": "Official site",
+    "endereco": "https://playunmapped.com"
+  },
+  "regras": {
+    "titulo": "Server rules",
+    "itens": [
+      "**Respect everyone.** No insults, prejudice, threats or harassment.",
+      "**No spam.** Do not repeat messages, ping people for no reason or advertise other servers.",
+      "**Keep it appropriate.** No adult, real-life violent or illegal content.",
+      "**Protect your data.** Do not post personal data, yours or anyone else's.",
+      "**Use the right channel.** Suggestions go in the suggestions forum; issues with the team, in a ticket.",
+      "**No cheating.** Do not share cheats or exploits. Found an exploit? Tell the team in a ticket."
+    ],
+    "rodape": "By clicking the button, you confirm that you have read and accept the rules.",
+    "botao": "I have read and accept"
+  },
+  "cargos": {
+    "titulo": "Choose your roles",
+    "texto": "Click to get a role. Click again to remove it.",
+    "nomes": {
+      "Avisos de novidades": "News alerts"
+    }
+  },
+  "tickets": {
+    "titulo": "Talk to the team",
+    "texto": "Account problem, a report or something that does not fit in an open channel? Open a ticket. Only you and the team can see it.\n\n**Want to support the project?** Art, sound, programming, promotion or another idea: click I want to support the project and tell us about it.\n\n**Want to test the game?** Test spots are for supporters. If you already are one, answer a few questions and the team will review your request.",
+    "botao": "Open a ticket",
+    "aberto": "{pessoa}, the team has been notified and will reply here. If you have a screenshot or a video, feel free to send it."
+  },
+  "apoio": {
+    "titulo": "Support UNMAPPED",
+    "botao": "I want to support the project",
+    "opcoes": ["Art and 3D models", "Programming", "Sound and music", "Videos and promotion", "Translation", "Financial support", "Another idea"],
+    "aberto": "{pessoa}, thank you for wanting to support UNMAPPED! The team has been notified and will reply here. If you have examples of your work, feel free to send them.",
+    "aceito": "{pessoa}, you are now an UNMAPPED supporter. Thank you! If you want to test the game, send your request in {suporte}."
+  },
+  "testes": {
+    "titulo": "Request to test UNMAPPED",
+    "botao": "I want to test the game",
+    "perguntas": [
+      {
+        "tipo": "texto",
+        "pergunta": "What are your PC specs?",
+        "ajuda": "CPU, graphics card and memory. Example: Ryzen 5 5600, RTX 3060, 16 GB"
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "How much time a week can you test?",
+        "opcoes": ["Up to 2 hours", "2 to 5 hours", "5 to 10 hours", "More than 10 hours"]
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "Which survival games have you played?",
+        "ajuda": "Tell us what you like and dislike about them too."
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "Describe a bug you found in any game",
+        "ajuda": "What you did, what you expected and what happened. This is how the team needs to hear it."
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "Can you keep the tests confidential?",
+        "ajuda": "Nothing from test versions may be shown unless the team allows it.",
+        "opcoes": ["Yes, agreed", "I cannot promise"]
+      }
+    ],
+    "soApoiadores": "Test spots are for people who support the project. Click **I want to support the project** and tell us how you want to help; the team will talk to you.",
+    "jaTesta": "You are already a tester. Follow the announcements in the test channels.",
+    "enviado": "Request sent! The team will read it carefully. The answer will come by direct message.",
+    "aprovado": "Good news: your request to test UNMAPPED was approved! The test channels are now visible to you on the server.",
+    "recusado": "Your request to test UNMAPPED was not accepted this time. You can apply again in {dias}."
+  },
+  "idioma": {
+    "ler": "Read in English",
+    "chamada": "🇺🇸 Welcome! Click the flag to get started in English.",
+    "sair": "Leave the English chat",
+    "falta": "Language chosen: **English**. One step left: read and accept the rules.",
+    "pronto": "Language chosen: **English**. Your chat is {chat}.",
+    "saiu": "Done, you left the English chat.",
+    "unico": "This is your only language. Pick another one before leaving it.",
+    "verRegras": "Read the rules",
+    "pergunta": "Which language do you want to chat in?",
+    "nomes": {
+      "pt": "Portuguese",
+      "en": "English",
+      "es": "Spanish"
+    }
+  },
+  "tempo": {
+    "dia": ["day", "days"],
+    "hora": ["hour", "hours"],
+    "minuto": ["minute", "minutes"]
+  },
+  "respostas": {
+    "erroPermissao": "Discord did not let me do that: a permission is missing. Please tell the team.",
+    "erroGeral": "Something went wrong. Try again; if it keeps happening, tell the team.",
+    "cargoSumiu": "That role no longer exists. Please tell the team.",
+    "cargoNegado": "I cannot give that role right now. Please tell the team.",
+    "cargoFora": "That role is no longer available.",
+    "cargoDado": "Done, you now have the role {cargo}.",
+    "cargoTirado": "I removed the role {cargo}.",
+    "regrasObrigado": "Thank you! Have a good game.",
+    "regrasJa": "You have already accepted the rules.",
+    "regrasAceitas": "Rules accepted. The server is now open to you.",
+    "chegou": "👋 {pessoa} just joined the server. There are {total} of us now.",
+    "seuChat": "Your chat is {chat}.",
+    "soEquipe": "Only the team can do that.",
+    "naoTicket": "This channel is not a ticket.",
+    "ticketLimite": "You already have an open ticket: {tickets}",
+    "ticketCriando": "being created right now",
+    "ticketMuitos": "There are too many open tickets right now. Try again later or tell the team.",
+    "ticketAberto": "Ticket opened: {canal}",
+    "ticketJaFechado": "This ticket is already closed.",
+    "ticketAssumido": "{equipe} will take care of this ticket.",
+    "ticketFechado": "Ticket closed",
+    "ticketFechadoPor": "Closed by {equipe}.",
+    "ticketReaberto": "{pessoa}, the ticket was reopened.",
+    "fechar": "Close",
+    "escolha": "Choose an option",
+    "assunto": "Subject",
+    "oQue": "What happened?",
+    "oQueAjuda": "Do not write passwords. The team never asks for yours.",
+    "apoioComo": "How do you want to help?",
+    "apoioConte": "Tell us about you and your idea",
+    "apoioConteAjuda": "Do not write passwords or card details.",
+    "apoioLink": "Link to your work or channel, if any",
+    "apoioAssunto": "Project support: {area}",
+    "testeFechado": "Test requests are not open yet.",
+    "testePendente": "Your request is already with the team. The answer will come by direct message.",
+    "testeEspere": "Your last request was not accepted. You can apply again on {data}.",
+    "motivo": "**Reason:** {motivo}",
+    "traducaoLigada": "Automatic translation is on: the team reads you in Portuguese and you read them in English. It is done by DeepL; do not send passwords or documents.",
+    "traducaoDesligar": "Turn off translation",
+    "traducaoDesligada": "Translation is off in this ticket.",
+    "traducaoFalhou": "Translation is unavailable right now.",
+    "dmAviso": "You received a warning on the **{servidor}** server.\nReason: {motivo}{soma}",
+    "dmAvisoSoma": "After {avisos} warnings, you will be muted for {tempo}.",
+    "dmSilenciado": "You will be muted for {tempo} on the **{servidor}** server.\nReason: {motivo}",
+    "dmExpulso": "You were kicked from the **{servidor}** server.\nReason: {motivo}",
+    "dmBanido": "You were banned from the **{servidor}** server.\nReason: {motivo}",
+    "filtroNovato": "Your message on **{servidor}** was deleted because new members cannot post links yet. This protects everyone from scams; try again later.",
+    "filtroApagada": "Your message on **{servidor}** was deleted.\nReason: {motivo}.",
+    "filtroSilenciado": "You will be muted for {tempo}.",
+    "traducao": "Automatic translation",
+    "traducaoDe": "Automatic translation from {idioma}",
+    "traducaoLigar": "Turn on translation"
+  },
+  "motivos": {
+    "Marcar todo mundo com um link": "Pinging everyone with a link",
+    "Convite para outro servidor": "Invite to another server",
+    "Marcar pessoas demais": "Pinging too many people",
+    "Palavra proibida": "Forbidden word",
+    "Mensagem repetida": "Repeated message",
+    "Mensagens rápidas demais": "Messages sent too fast"
+  }
+}

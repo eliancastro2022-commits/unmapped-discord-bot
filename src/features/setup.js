@@ -1,5 +1,6 @@
 import { ChannelType, parseEmoji, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 import { card, NEEDED, quiet, Refusal, roleProblem } from '../common.js';
+import { chatKey, LANGS, MANY, roleKey } from '../languages.js';
 import { publish, welcomePanel } from './build.js';
 import { MAX_ROLES, refreshRolesPanel, rolesPanel, rulesPanel } from './roles.js';
 import { ticketsPanel } from './tickets.js';
@@ -13,10 +14,12 @@ const CHANNELS = [
   ['sugestoes', 'suggestions_forum', 'O fórum de sugestões que já existe', [ChannelType.GuildForum]],
   ['pedidos_teste', 'applications_channel', 'Canal só da equipe, onde chegam os pedidos de teste', TEXT],
   ['tickets', 'ticket_category', 'Categoria onde os tickets são criados', [ChannelType.GuildCategory]],
+  ...(MANY ? LANGS.map(({ codigo, nome }) => [`chat_${codigo}`, chatKey(codigo), `Chat em ${nome}`, TEXT]) : []),
 ];
-const ROLES = [['equipe', 'staff_role', 'Cargo de quem atende os tickets'], ['entrada', 'entry_role', 'Cargo que a pessoa recebe ao aceitar as regras'], ['apoiador', 'supporter_role', 'Cargo de quem apoia o projeto e pode pedir para testar'], ['testador', 'tester_role', 'Cargo de quem teve o pedido de teste aprovado']];
+const ROLES = [['equipe', 'staff_role', 'Cargo de quem atende os tickets'], ['entrada', 'entry_role', 'Cargo que a pessoa recebe ao aceitar as regras'], ['apoiador', 'supporter_role', 'Cargo de quem apoia o projeto e pode pedir para testar'], ['testador', 'tester_role', 'Cargo de quem teve o pedido de teste aprovado'],
+  ...(MANY ? LANGS.map(({ codigo, nome }) => [`idioma_${codigo}`, roleKey(codigo), `Cargo de quem conversa em ${nome}`]) : [])];
 /** The bot gives these to people: they must be harmless. */
-const GIVEN = ['entry_role', 'supporter_role', 'tester_role'];
+const GIVEN = ['entry_role', 'supporter_role', 'tester_role', ...LANGS.map(({ codigo }) => roleKey(codigo))];
 
 function validEmoji(text) {
   if (/^<a?:\w{2,32}:\d{17,20}>$/.test(text)) return parseEmoji(text) !== null;
@@ -79,7 +82,17 @@ export function check(app) {
   return { lines, problems };
 }
 
-const KINDS = { inicio: ['welcome_panel', welcomePanel], regras: ['rules_panel', rulesPanel], cargos: ['roles_panel', (app) => rolesPanel(app.store)], tickets: ['tickets_panel', ticketsPanel] };
+const KINDS = { inicio: ['welcome_panel', (app) => welcomePanel(app)], regras: ['rules_panel', () => rulesPanel()], cargos: ['roles_panel', (app) => rolesPanel(app.store)], tickets: ['tickets_panel', () => ticketsPanel()] };
+
+/** Whether the tickets are translated, and how much of the month is left. */
+async function translation(app) {
+  if (!MANY) return { line: null };
+  if (!app.translator) return { line: '▫️ Tradução dos tickets: desligada. Para ligar, crie a variável DEEPL_KEY na hospedagem' };
+  try {
+    const { used, limit } = await app.translator.usage(), number = (value) => value.toLocaleString('pt-BR');
+    return { line: `✅ Tradução dos tickets: ligada, ${number(used)} de ${number(limit)} letras usadas neste mês` };
+  } catch (error) { return { line: '▫️ Tradução dos tickets: parada', problem: `Tradução dos tickets: ${error.message}.` }; }
+}
 
 async function panel(app, interaction) {
   const kind = interaction.options.getString('tipo'), channel = interaction.options.getChannel('canal') ?? interaction.channel;
@@ -111,8 +124,11 @@ export const commands = [
         case 'cargo-adicionar': return addRole(app, interaction);
         case 'cargo-remover': return removeRole(app, interaction);
         default: {
-          const { lines, problems } = check(app);
-          return interaction.reply({ embeds: [card('Configuração do bot', `${lines.join('\n')}\n\n${problems.length ? `**Para corrigir**\n${problems.map((problem) => `⚠️ ${problem}`).join('\n')}` : 'Tudo certo com as permissões.'}`.slice(0, 4000))], flags: 64 });
+          await interaction.deferReply({ flags: 64 });
+          const { lines, problems } = check(app), { line, problem } = await translation(app);
+          if (line) lines.push(line);
+          if (problem) problems.push(problem);
+          return interaction.editReply({ embeds: [card('Configuração do bot', `${lines.join('\n')}\n\n${problems.length ? `**Para corrigir**\n${problems.map((problem) => `⚠️ ${problem}`).join('\n')}` : 'Tudo certo com as permissões.'}`.slice(0, 4000))] });
         }
       }
     },

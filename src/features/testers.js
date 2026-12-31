@@ -1,54 +1,60 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { card, isStaff, plural, quiet, record, Refusal, tell } from '../common.js';
-import { config, fill, texts } from '../settings.js';
+import { duration, HOME, labelOf, langHere, say, textsOf } from '../languages.js';
+import { config, fill } from '../settings.js';
 import { usable } from './roles.js';
+import { forReader, postTranslation } from './translation.js';
 
 const DAY = 86_400_000, GREEN = '#4F8A4B', GREY = '#7A7F85';
-const text = texts.testes, field = (index) => `q${index}`;
+const textOf = (lang) => textsOf(lang).testes, field = (index) => `q${index}`;
 const button = (action, id, label, style) => new ButtonBuilder().setCustomId(`test:${action}:${id}`).setLabel(label).setStyle(style);
 
 /** Refuses who may not ask for a place now, and says why. */
-function checkMay(app, member) {
+function checkMay(app, member, lang) {
   const { store } = app, tester = store.get('tester_role'), supporter = store.get('supporter_role');
-  if (!store.get('applications_channel') || !tester || !supporter) throw new Refusal('Os pedidos de teste ainda não estão abertos. A equipe abre com `/montar`.');
-  if (member.roles.cache.has(tester)) throw new Refusal(text.jaTesta);
-  if (!member.roles.cache.has(supporter)) throw new Refusal(text.soApoiadores);
+  if (!store.get('applications_channel') || !tester || !supporter) throw new Refusal(say(lang, 'testeFechado'));
+  if (member.roles.cache.has(tester)) throw new Refusal(textOf(lang).jaTesta);
+  if (!member.roles.cache.has(supporter)) throw new Refusal(textOf(lang).soApoiadores);
   const last = store.lastApplication(member.id);
-  if (last?.status === 'open') throw new Refusal('Seu pedido já está com a equipe. A resposta chega no seu privado.');
+  if (last?.status === 'open') throw new Refusal(say(lang, 'testePendente'));
   const again = last?.status === 'refused' ? last.decidedAt + config.testes.diasParaPedirDeNovo * DAY : 0;
-  if (again > Date.now()) throw new Refusal(`Seu último pedido não foi aceito. Você pode pedir de novo em <t:${Math.ceil(again / 1000)}:D>.`);
+  if (again > Date.now()) throw new Refusal(say(lang, 'testeEspere', { data: `<t:${Math.ceil(again / 1000)}:D>` }));
 }
 
-function input({ tipo, opcoes }, index) {
-  if (tipo === 'lista') return ['setStringSelectMenuComponent', new StringSelectMenuBuilder().setCustomId(field(index)).setPlaceholder('Escolha uma opção').setRequired(true).addOptions(opcoes.map((label) => ({ label, value: label })))];
+function input({ tipo, opcoes }, index, lang) {
+  if (tipo === 'lista') return ['setStringSelectMenuComponent', new StringSelectMenuBuilder().setCustomId(field(index)).setPlaceholder(say(lang, 'escolha')).setRequired(true).addOptions(opcoes.map((label, option) => ({ label, value: String(option) })))];
   return ['setTextInputComponent', new TextInputBuilder().setCustomId(field(index)).setStyle(tipo === 'longo' ? TextInputStyle.Paragraph : TextInputStyle.Short).setMinLength(5).setMaxLength(tipo === 'longo' ? 900 : 200).setRequired(true)];
 }
 
-async function ask(app, interaction) {
-  checkMay(app, interaction.member);
-  await interaction.showModal(new ModalBuilder().setCustomId('test:new').setTitle(text.titulo).addLabelComponents(text.perguntas.map((question, index) => {
-    const label = new LabelBuilder().setLabel(question.pergunta), [set, component] = input(question, index);
+async function ask(app, interaction, asked) {
+  const lang = langHere(app, interaction, asked);
+  checkMay(app, interaction.member, lang);
+  await interaction.showModal(new ModalBuilder().setCustomId(`test:new:${lang}`).setTitle(textOf(lang).titulo).addLabelComponents(textOf(lang).perguntas.map((question, index) => {
+    const label = new LabelBuilder().setLabel(question.pergunta), [set, component] = input(question, index, lang);
     if (question.ajuda) label.setDescription(question.ajuda);
     return label[set](component);
   })));
 }
 
-async function create(app, interaction) {
-  const { store, guild } = app, { member, user } = interaction;
-  checkMay(app, member);
-  const answers = text.perguntas.map((question, index) => ({ name: question.pergunta, value: (question.tipo === 'lista' ? interaction.fields.getStringSelectValues(field(index)).join(', ') : interaction.fields.getTextInputValue(field(index)).trim()) || '-' }));
+async function create(app, interaction, asked) {
+  const { store, guild } = app, { member, user } = interaction, lang = langHere(app, interaction, asked);
+  checkMay(app, member, lang);
+  // The team reads the questions and the choices in its own language, and what was written as it came.
+  const answers = textOf(HOME).perguntas.map((question, index) => ({ name: question.pergunta, value: (question.tipo === 'lista' ? interaction.fields.getStringSelectValues(field(index)).map((option) => question.opcoes[option] ?? option).join(', ') : interaction.fields.getTextInputValue(field(index)).trim()) || '-' }));
   // Written down before the first wait: a second one finds it and is refused.
-  const id = store.addApplication(user.id);
+  const id = store.addApplication(user.id, lang);
+  let channel;
   try {
     await interaction.deferReply({ flags: 64 });
-    const channel = await guild.channels.fetch(store.get('applications_channel')), staff = store.get('staff_role'), days = Math.max(0, Math.floor((Date.now() - member.joinedTimestamp) / DAY));
+    channel = await guild.channels.fetch(store.get('applications_channel')); const staff = store.get('staff_role'), days = Math.max(0, Math.floor((Date.now() - member.joinedTimestamp) / DAY));
     await channel.send({
       content: staff ? `<@&${staff}>` : undefined, allowedMentions: { roles: staff ? [staff] : [] },
-      embeds: [card(`Pedido de teste ${id}`, `${user}, no servidor há ${plural(days, 'dia', 'dias')}`).addFields(answers).setThumbnail(member.displayAvatarURL({ size: 128 }))],
+      embeds: [card(`Pedido de teste ${id}`, `${user}, no servidor há ${plural(days, 'dia', 'dias')}${lang === HOME ? '' : `\n**Idioma:** ${labelOf(lang)}`}`).addFields(answers).setThumbnail(member.displayAvatarURL({ size: 128 }))],
       components: [new ActionRowBuilder().addComponents(button('approve', id, 'Aprovar', ButtonStyle.Success), button('refuse', id, 'Recusar', ButtonStyle.Danger))],
     });
   } catch (error) { store.dropApplication(id); throw error; }
-  await interaction.editReply(text.enviado);
+  await interaction.editReply(textOf(lang).enviado);
+  if (lang !== HOME) await postTranslation(app, channel, `**Pedido de teste ${id}**\n${answers.filter((_, index) => textOf(HOME).perguntas[index].tipo !== 'lista').map(({ value }, index) => `${index + 1}. ${value}`).join('\n')}`);
 }
 
 function openOne(app, interaction, id) {
@@ -75,7 +81,7 @@ async function approve(app, interaction, id) {
   if (!store.decideApplication(application.id, member ? 'approved' : 'refused', interaction.user.id)) throw new Refusal('Este pedido já foi respondido.');
   if (!member) return finish(app, interaction, application, { color: GREY, result: 'Encerrado porque a pessoa saiu,' });
   try { await member.roles.add(role, `Pedido de teste aprovado por ${interaction.user.username}`); } catch (error) { store.undecideApplication(application.id); throw error; }
-  await finish(app, interaction, application, { color: GREEN, result: 'Aprovado', message: text.aprovado });
+  await finish(app, interaction, application, { color: GREEN, result: 'Aprovado', message: textOf(application.lang).aprovado });
 }
 
 async function askReason(app, interaction, id) {
@@ -89,7 +95,8 @@ async function refuse(app, interaction, id) {
   const application = openOne(app, interaction, id), reason = interaction.fields.getTextInputValue('reason').trim();
   if (!app.store.decideApplication(application.id, 'refused', interaction.user.id)) throw new Refusal('Este pedido já foi respondido.');
   await interaction.deferUpdate();
-  await finish(app, interaction, application, { color: GREY, result: 'Recusado', message: `${fill(text.recusado, { dias: plural(config.testes.diasParaPedirDeNovo, 'dia', 'dias') })}${reason ? `\n\n**Motivo:** ${reason}` : ''}` });
+  const { lang } = application, why = reason && `\n\n${say(lang, 'motivo', { motivo: await forReader(app, reason, lang) })}`;
+  await finish(app, interaction, application, { color: GREY, result: 'Recusado', message: `${fill(textOf(lang).recusado, { dias: duration(config.testes.diasParaPedirDeNovo * 1440, lang) })}${why}` });
 }
 
 export const buttons = { 'test:ask': ask, 'test:approve': approve, 'test:refuse': askReason };

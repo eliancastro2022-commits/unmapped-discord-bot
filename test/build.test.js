@@ -5,24 +5,10 @@ import { createBot } from '../src/bot.js';
 import { Store } from '../src/db.js';
 import { timing } from '../src/features/names.js';
 import { texts } from '../src/settings.js';
-import { FakeDiscord, newId } from './fake-discord.js';
+import { newId, official } from './fake-discord.js';
 
 const bits = (...flags) => String(flags.reduce((all, flag) => all | flag, 0n));
 
-/** The official server as it was on 30/12/2026: the channels with a padlock are closed to everybody, the bot included. */
-function official() {
-  const world = new FakeDiscord(); world.strict = true;
-  const { everyone, bot } = world.roles;
-  everyone.permissions = bits(P.ViewChannel, P.SendMessages, P.SendMessagesInThreads, P.ReadMessageHistory, P.CreatePublicThreads, P.CreatePrivateThreads, P.Connect, P.Speak, P.AddReactions, P.AttachFiles, P.EmbedLinks);
-  world.roles = { everyone, bot: { ...bot, position: 3 } };
-  const lock = () => [{ id: world.guildId, type: 0, allow: '0', deny: bits(P.ViewChannel) }];
-  const channel = (name, type, parent, closed) => ({ id: newId(), guild_id: world.guildId, name, type, position: 0, parent_id: parent?.id ?? null, permission_overwrites: closed ? lock() : [], ...(type === 15 ? { available_tags: [] } : {}) });
-  const start = channel('📌 INÍCIO', 4), work = channel('Desenvolvimento', 4), people = channel('Comunidade', 4, null, true), tests = channel('Testes', 4, null, true);
-  const list = [start, work, people, tests, channel('boas-vindas', 0, start), channel('regras', 0, start), channel('novidades', 0, start), channel('sugestões', 15, work), channel('bugs', 15, work), channel('bastidores', 0, work),
-    channel('chat', 0, people, true), channel('prints-clips', 0, people, true), channel('sala geral', 2, people, true), channel('feedback', 15, tests, true), channel('avisos-de-teste', 0, tests, true), channel('sala-de-teste', 2, tests, true)];
-  world.channels = Object.fromEntries(list.map((entry) => [entry.name, entry])); world.channels.general = world.channels.bastidores;
-  return world;
-}
 const administrator = (world, on) => {
   const { bot } = world.roles; bot.permissions = String(on ? BigInt(bot.permissions) | P.Administrator : BigInt(bot.permissions) & ~P.Administrator);
   world.dispatch('GUILD_ROLE_UPDATE', { guild_id: world.guildId, role: bot }); return world.quiet();
@@ -71,16 +57,17 @@ test('mostra o plano, e cancelar não muda nada', async () => {
   await world.click(owner, 'build:cancel'); assert.equal(changes().length, 0);
 });
 
-const OPEN = ['boas-vindas', 'regras', 'novidades', 'cargos', 'suporte', 'bastidores'], FORUMS = ['sugestões', 'bugs'], MEMBERS = ['chat', 'prints-clips', 'sala geral'], TESTS = ['feedback', 'sala-de-teste'];
+const OPEN = ['boas-vindas', 'regras', 'novidades', 'cargos', 'suporte', 'bastidores'], FORUMS = ['sugestões', 'bugs'], MEMBERS = ['prints-clips', 'sala geral'], CHATS = ['chat', 'chat-en'], TESTS = ['feedback', 'sala-de-teste'];
 function rights(member) {
   const has = (name, flag) => (world.may(member, world.channels[name]) & flag) === flag, names = Object.values(world.channels).filter((entry) => entry.type !== 4).map((entry) => entry.name);
   return { sees: [...new Set(names.filter((name) => has(name, P.ViewChannel)))].sort(), writes: [...new Set(names.filter((name) => has(name, P.SendMessages)))].sort() };
 }
 function checkRights() {
   const role = (name) => Object.values(world.roles).find((entry) => entry.name === name), sorted = (...lists) => lists.flat().sort();
-  const everything = sorted(OPEN, FORUMS, MEMBERS, TESTS, 'avisos-de-teste', 'registro', 'pedidos-de-teste');
+  const everything = sorted(OPEN, FORUMS, MEMBERS, CHATS, TESTS, 'avisos-de-teste', 'registro', 'pedidos-de-teste');
   assert.deepEqual(rights(world.person('novo')), { sees: sorted(OPEN, FORUMS), writes: [] });
   assert.deepEqual(rights(world.person('membro', [role('Sobrevivente')])), { sees: sorted(OPEN, FORUMS, MEMBERS), writes: sorted(FORUMS, MEMBERS) });
+  for (const [language, chat] of [['🇧🇷 Português', 'chat'], ['🇺🇸 English', 'chat-en']]) assert.deepEqual(rights(world.person(`membro de ${chat}`, [role('Sobrevivente'), role(language)])), { sees: sorted(OPEN, FORUMS, MEMBERS, chat), writes: sorted(FORUMS, MEMBERS, chat) });
   assert.deepEqual(rights(world.person('testador', [role('Sobrevivente'), role('Testador')])), { sees: sorted(OPEN, FORUMS, MEMBERS, TESTS, 'avisos-de-teste'), writes: sorted(FORUMS, MEMBERS, TESTS) });
   assert.deepEqual(rights(world.person('equipe', [role('Equipe')])), { sees: everything, writes: everything });
 }
@@ -93,7 +80,7 @@ test('montar: cria o que falta e cada grupo vê e escreve só onde deve', async 
   assert.equal(store.get('applications_channel'), by('pedidos-de-teste')); assert.equal(store.get('supporter_role'), roleId('Apoiador')); assert.equal(store.get('tester_role'), roleId('Testador')); assert.equal(world.roles['Quero testar'], undefined);
   assert.equal(store.get('entry_role'), roleId('Sobrevivente')); assert.equal(store.get('staff_role'), roleId('Equipe'));
   assert.deepEqual(store.selfRoles().map((entry) => entry.roleId).sort(), [roleId('Avisos de novidades')]);
-  for (const name of ['Sobrevivente', 'Testador', 'Apoiador', 'Avisos de novidades']) assert.equal(BigInt(Object.values(world.roles).find((entry) => entry.name === name).permissions), 0n, name);
+  for (const name of ['Sobrevivente', 'Testador', 'Apoiador', 'Avisos de novidades', '🇧🇷 Português', '🇺🇸 English']) assert.equal(BigInt(Object.values(world.roles).find((entry) => entry.name === name).permissions), 0n, name);
   const [welcome] = world.sent(world.channels['boas-vindas']); assert.match(welcome.embeds[0].title, /Bem-vindo/); for (const name of ['regras', 'cargos', 'novidades', 'bastidores', 'sugestões', 'bugs', 'suporte']) assert.ok(welcome.embeds[0].description.includes(`<#${by(name)}>`), name); assert.doesNotMatch(welcome.embeds[0].description, /\{/);
   for (const [name, id] of [['regras', 'role:rules'], ['cargos', `role:toggle:${roleId('Avisos de novidades')}`], ['suporte', 'ticket:open'], ['suporte', 'ticket:support']]) assert.ok(JSON.stringify(world.sent(world.channels[name])).includes(id), name);
   for (const name of ['registro', 'Tickets', 'Equipe']) {
@@ -109,9 +96,14 @@ test('sem o Administrador, o bot continua com acesso a tudo e não há o que cor
   assert.match((await world.click(person, 'role:rules')).said, /Regras aceitas/);
 });
 
+test('quem já tinha aceitado as regras recebe o cargo do idioma da equipe, uma vez só', async () => {
+  const without = [...world.members.values()].filter(({ roles }) => roles.includes(store.get('entry_role')) && ![store.get('lang_role_pt'), store.get('lang_role_en')].some((id) => roles.includes(id))), first = world.requests.length; assert.ok(without.length > 1);
+  await build(); const given = world.requests.slice(first).filter(({ path }) => /\/members\/\d+\/roles\//.test(path)); assert.deepEqual(given.map(({ method, path }) => `${method} ${path}`).sort(), without.map((member) => `PUT /guilds/${world.guildId}/members/${member.user.id}/roles/${store.get('lang_role_pt')}`).sort());
+});
+
 test('usar de novo não duplica nem muda nada', async () => {
   const first = world.requests.length, result = await build(); assert.match(shown(result).embeds[0].title, /Servidor montado/);
-  const again = world.requests.slice(first).filter(({ method, path }) => method !== 'GET' && !/interactions|webhooks/.test(path)).filter(({ path }) => !path.startsWith(`/channels/${world.channels.registro.id}/messages`));
+  const again = world.requests.slice(first).filter(({ method, path }) => method !== 'GET' && !/interactions|webhooks/.test(path)).filter(({ method, path }) => !path.startsWith(`/channels/${world.channels.registro.id}/messages`) && !(method === 'DELETE' && path.startsWith(`/channels/${world.channels['boas-vindas'].id}/messages/`)));
   assert.ok(again.every(({ method, path }) => method === 'PATCH' && path.includes('/messages/')), JSON.stringify(again.map(({ method, path }) => `${method} ${path}`))); assert.equal(again.length, 4); checkRights();
 });
 
@@ -151,7 +143,7 @@ test('emojis: mostra o antes e o depois, só para administrador, e cancelar não
 
 test('emojis: muda todos de uma vez, uma troca por canal, e o /montar continua reconhecendo', async () => {
   const result = await finished(() => world.click(owner, 'names:apply')); assert.match(shown(result).embeds[0].title, /Nomes prontos/, textOf(result));
-  assert.deepEqual(named(), [...texts.nomes.categorias, ...texts.nomes.canais, 'parceiros'].sort()); assert.equal(renames().length, real().length - 2);
+  assert.deepEqual(named(), [...texts.nomes.categorias, ...texts.nomes.canais, 'parceiros'].filter((name) => name !== '💬・chat-es').sort()); assert.equal(renames().length, real().length - 2);
   assert.match(textOf(await world.command(owner, 'emojis')), /já estão com emoji/);
   const first = world.requests.length, again = await build(); assert.match(shown(again).embeds[0].title, /Servidor montado/); assert.equal(world.requests.slice(first).filter(({ method, path }) => method === 'POST' && path.endsWith('/channels')).length, 0, 'nada duplicado');
 });
@@ -168,4 +160,10 @@ test('emojis: diz o que o Discord recusou e o que ainda espera a vez', async () 
   const text = textOf(await finished(() => world.click(owner, 'names:apply'))); world.refuse = null; console.error = silent;
   assert.match(text, /não me deixou mudar: regras\./); assert.match(text, /mudar sozinhos daqui a pouco: bugs\./); assert.equal(world.channels.suporte.name, '🎫・suporte');
   const mine = () => bot.app.guild.channels.cache.get(bugs.id).name; for (let left = 60; mine() !== '🐞・bugs' && left > 0; left--) await new Promise((done) => setTimeout(done, 50)); assert.equal(mine(), '🐞・bugs', 'muda sozinho quando chega a vez');
+});
+
+test('canal criado depois do /emojis já nasce com o seu, e desfazer tira', async () => {
+  const gone = world.channels['chat-en'], id = gone.id; delete world.channels['chat-en']; world.dispatch('CHANNEL_DELETE', gone); await world.quiet(); assert.equal(gone.name, '💬・chat-en');
+  await administrator(world, true); assert.match(shown(await build()).embeds[0].title, /Servidor montado/); const made = world.channels['💬・chat-en']; assert.ok(made && made.id !== id); assert.equal(store.get('lang_chat_en'), made.id); assert.equal(renames().filter(({ path }) => path.endsWith(made.id)).length, 0);
+  await finished(() => world.command(owner, 'emojis', [['acao', 'string', 'desfazer']])); assert.equal(made.name, 'chat-en');
 });

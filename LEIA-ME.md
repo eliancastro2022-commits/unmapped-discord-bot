@@ -1,6 +1,6 @@
 # Bot do UNMAPPED no Discord
 
-Boas-vindas e cargos, moderação, tickets e ajuda no fórum de sugestões. Fica ligado 24 horas no bot-hosting.net, ou neste PC enquanto a janela estiver aberta. **Use um lugar de cada vez:** ligado nos dois, ele responde tudo em dobro.
+Boas-vindas e cargos em português e inglês, moderação, tickets com tradução e ajuda no fórum de sugestões. Fica ligado 24 horas no bot-hosting.net, ou neste PC enquanto a janela estiver aberta. **Use um lugar de cada vez:** ligado nos dois, ele responde tudo em dobro.
 
 ## Criar o bot no Discord
 
@@ -43,7 +43,7 @@ O jeito rápido é um comando só, `/montar`, que só administradores usam:
 2. Digite `/montar`. Ele mostra os cargos, os canais e quem vai ver e escrever em cada um. Nada muda até você clicar em **Montar**.
 3. Nas permissões do cargo do bot, desligue **Administrador** e ligue **Mencionar @everyone, @here e todos os cargos** (sem ela, a equipe não recebe o aviso de ticket novo). Depois dê o cargo **Equipe** a quem modera.
 
-Ele aproveita os cargos e canais que já existem e não apaga nada. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
+Ele aproveita os cargos e canais que já existem e não apaga nenhum. No `#boas-vindas` fica só o painel: saem as mensagens antigas do bot para quem entrou. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
 
 Depois do `/montar`, `/emojis` põe um emoji no nome de cada canal e categoria. Também mostra o antes e o depois, e `/emojis acao:Desfazer` traz os nomes antigos. Os nomes ficam em `textos.json`, em `nomes`: troque o emoji lá e use o comando de novo. O bot reconhece o canal pelas letras do nome, com ou sem emoji.
 
@@ -54,6 +54,33 @@ Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê
 3. `/configurar cargo-adicionar`: uma vez para cada cargo que as pessoas podem escolher.
 4. `/painel`: publique as boas-vindas, as regras, os cargos e os tickets.
 5. `/configurar ver`: mostra o que falta e o que está errado.
+
+## Idiomas
+
+- No painel de boas-vindas, cada pessoa clica na sua bandeira. A resposta só ela vê, já no idioma dela. Quem aceita as regras recebe o cargo do idioma, que abre o chat: `#chat` em português, `#chat-en` em inglês. Dá para ter os dois.
+- Quem chega é chamado no `#boas-vindas` por 2 minutos, e a chamada some. Depois de aceitar as regras, aparece uma linha no chat do seu idioma.
+- Regras, cargos e suporte têm um botão para ler em inglês. Formulários, respostas e mensagens no privado seguem a bandeira escolhida ou, se a pessoa não escolheu, o idioma do Discord dela.
+- A equipe continua lendo tudo em português, com o idioma da pessoa marcado no ticket.
+- `#novidades` é um canal só: publique com `/say2`, português em cima e inglês embaixo.
+
+**Outro idioma.** O espanhol já está traduzido em `textos.es.json`. Para ligar, acrescente esta linha em `idiomas`, no `config.json` (com uma vírgula no fim da linha de cima), e use `/montar`:
+
+```json
+{ "codigo": "es", "nome": "Español", "bandeira": "🇪🇸", "chat": "chat-es", "deepl": "ES" }
+```
+
+## Tradução dos tickets
+
+Em ticket de quem usa outro idioma, a equipe escreve em português e a pessoa lê no idioma dela; ela responde, e a equipe lê em português. A tradução vem logo abaixo da mensagem original, com um aviso pequeno em cima dizendo que é automática e de qual idioma veio. Links, marcações e código não mudam. Corrigir ou apagar a mensagem corrige ou apaga a tradução. O botão **Desligar tradução** fica no ticket.
+
+Quem traduz é o DeepL, e o texto dos tickets em outro idioma passa por ele; o ticket avisa a pessoa. Tickets em português não saem do Discord. Para ligar:
+
+1. Crie uma conta **API Free** em <https://www.deepl.com/pro-api>. São 500 mil letras por mês.
+2. Na conta, em **API keys**, copie a chave. Ela é secreta, como o token.
+3. No bot-hosting.net, aba **Environment**, crie a variável `DEEPL_KEY`, cole a chave, marque **Secret** e reinicie. No PC, use o `.env`.
+4. `/configurar ver` mostra se ligou e quantas letras já foram usadas.
+
+Sem a chave, ou se as letras do mês acabarem, o ticket funciona normalmente, só sem tradução.
 
 ## Apoiadores e testadores
 
@@ -89,14 +116,14 @@ Apaga e avisa: convite para outro servidor, `@everyone` com link, mais de 5 marc
 
 ## Mudar textos e limites
 
-- `textos.json`: tudo o que aparece nos painéis e nas boas-vindas, inclusive as regras e as opções de "Quero apoiar o projeto".
-- `config.json`: cor, limites do filtro, palavras proibidas, punições.
+- `textos.json`: tudo o que o bot diz às pessoas em português, inclusive as regras e as opções de "Quero apoiar o projeto". `textos.en.json` é o mesmo em inglês: mudou um, mude o outro, na mesma ordem.
+- `config.json`: idiomas, cor, limites do filtro, palavras proibidas, punições.
 
 Mude aqui no GitHub: abra o arquivo, clique no lápis e salve em **Commit changes**; o bot se atualiza sozinho. Não mude pela aba **Files** da hospedagem, porque a próxima atualização desfaz. No PC, feche a janela do bot e abra `ligar.cmd` de novo. Painéis já publicados só mudam com `/painel` ou `/montar` de novo; no mesmo canal, o painel que já existe é trocado.
 
 ## O que fica guardado
 
-`dados/bot.db` guarda canais e cargos escolhidos, avisos e a lista de tickets. O bot-hosting.net guarda cópias sozinho, na aba **Backups**. Para mudar o bot de lugar sem perder nada, leve esse arquivo junto. A conversa dos tickets fechados vai como texto para o canal de registro.
+`dados/bot.db` guarda canais e cargos escolhidos, avisos, idioma de cada pessoa e a lista de tickets. O bot-hosting.net guarda cópias sozinho, na aba **Backups**. Para mudar o bot de lugar sem perder nada, leve esse arquivo junto. A conversa dos tickets fechados vai como texto para o canal de registro.
 
 ## Para quem for mexer no código
 

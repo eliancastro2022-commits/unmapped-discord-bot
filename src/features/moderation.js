@@ -1,6 +1,8 @@
 import { escapeMarkdown, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 import { card, minutesText, plural, quiet, record, Refusal, targetProblem, tell } from '../common.js';
+import { duration, langOf, say } from '../languages.js';
 import { config } from '../settings.js';
+import { forReader } from './translation.js';
 
 const DAY = 86_400_000;
 const LONGEST_TIMEOUT = 28 * 1440;
@@ -36,6 +38,12 @@ async function memberFrom(interaction) {
 const reasonFrom = (interaction) => interaction.options.getString('motivo') ?? 'Sem motivo informado';
 const named = (user) => `${user} (${escapeMarkdown(user.username)})`;
 
+/** Tells the person in their language. values: what the text needs, by language. False: they do not accept messages. */
+async function letter(app, member, key, reason, more = () => ({})) {
+  const lang = langOf(app, member);
+  return tell(member.user, say(lang, key, { servidor: app.guild.name, motivo: await forReader(app, reason, lang), ...more(lang) }));
+}
+
 async function finish(app, interaction, title, user, reason, more = '') {
   await record(app, card(title, `**Pessoa:** ${named(user)}\n**Por:** ${interaction.user}\n**Motivo:** ${reason}${more ? `\n${more}` : ''}`));
 }
@@ -53,7 +61,7 @@ export const commands = [
       await interaction.deferReply({ flags: 64 });
       const why = reasonFrom(interaction);
       const { count, silenced } = await warn(app, member, interaction.user.id, why);
-      const told = await tell(member.user, `Você recebeu um aviso no servidor **${app.guild.name}**.\nMotivo: ${why}${silenced ? `\nPor somar ${plural(count, 'aviso', 'avisos')}, você ficará sem falar por ${minutesText(silenced)}.` : ''}`);
+      const told = await letter(app, member, 'dmAviso', why, (lang) => ({ soma: silenced ? `\n${say(lang, 'dmAvisoSoma', { avisos: count, tempo: duration(silenced, lang) })}` : '' }));
       const more = `**Avisos válidos:** ${count}${silenced ? `\n**Silenciado por:** ${minutesText(silenced)}` : ''}`;
       await finish(app, interaction, 'Aviso', member.user, why, more);
       await interaction.editReply(`Aviso registrado. ${member} tem ${plural(count, 'aviso válido', 'avisos válidos')}.${silenced ? ` Silenciei por ${minutesText(silenced)}.` : ''}${told ? '' : ' Não consegui avisar por mensagem privada.'}`);
@@ -87,7 +95,7 @@ export const commands = [
       await interaction.deferReply({ flags: 64 });
       const minutes = interaction.options.getInteger('minutos'), why = reasonFrom(interaction);
       await member.timeout(minutes * 60_000, `${interaction.user.username}: ${why}`);
-      await tell(member.user, `Você ficará sem falar por ${minutesText(minutes)} no servidor **${app.guild.name}**.\nMotivo: ${why}`);
+      await letter(app, member, 'dmSilenciado', why, (lang) => ({ tempo: duration(minutes, lang) }));
       await finish(app, interaction, 'Silenciado', member.user, why, `**Por quanto tempo:** ${minutesText(minutes)}`);
       await interaction.editReply(`${member} ficará sem falar por ${minutesText(minutes)}.`);
     },
@@ -110,7 +118,7 @@ export const commands = [
       await interaction.deferReply({ flags: 64 });
       const why = reasonFrom(interaction);
       // Before: afterwards there may be no server in common to write to them.
-      await tell(member.user, `Você foi expulso do servidor **${app.guild.name}**.\nMotivo: ${why}`);
+      await letter(app, member, 'dmExpulso', why);
       await member.kick(`${interaction.user.username}: ${why}`);
       await finish(app, interaction, 'Expulso', member.user, why);
       await interaction.editReply(`${member.user.username} foi expulso.`);
@@ -126,7 +134,7 @@ export const commands = [
       if (member && !member.bannable) throw new Refusal('Não consigo banir essa pessoa.');
       await interaction.deferReply({ flags: 64 });
       const why = reasonFrom(interaction);
-      if (member) await tell(user, `Você foi banido do servidor **${app.guild.name}**.\nMotivo: ${why}`);
+      if (member) await letter(app, member, 'dmBanido', why);
       await app.guild.members.ban(user.id, { reason: `${interaction.user.username}: ${why}`, deleteMessageSeconds: interaction.options.getInteger('apagar_mensagens') ?? 0 });
       await finish(app, interaction, 'Banido', user, why);
       await interaction.editReply(`${user.username} foi banido.`);

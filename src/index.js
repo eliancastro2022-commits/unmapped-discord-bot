@@ -3,6 +3,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createBot } from './bot.js';
 import { Store } from './db.js';
+import { Translator } from './translator.js';
 
 const at = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 /** bot-hosting.net sets this in every deployment. */
@@ -32,5 +33,7 @@ if (!token) await stop(HOSTED ? 'Falta o token. Na aba Environment, crie a vari�
 await new Promise((done) => createServer().once('error', () => stop('O bot já está ligado em outra janela.')).listen(ONLY_ONE_PORT, '127.0.0.1', done));
 
 store = new Store(at('dados/bot.db'));
-bot = createBot({ store, serverId: process.env.SERVIDOR_ID?.trim(), stop, hint: HOSTED ? '' : ' Deixe esta janela aberta; para desligar, feche-a ou aperte Ctrl+C.' });
+const key = process.env.DEEPL_KEY?.trim();
+if (!key) console.log('Tradução dos tickets desligada: falta a variável DEEPL_KEY.');
+bot = createBot({ store, translator: key ? new Translator({ key }) : null, serverId: process.env.SERVIDOR_ID?.trim(), stop, hint: HOSTED ? '' : ' Deixe esta janela aberta; para desligar, feche-a ou aperte Ctrl+C.' });
 await bot.connect(token);

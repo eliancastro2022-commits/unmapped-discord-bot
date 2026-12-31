@@ -31,8 +31,8 @@ test('configurar: guarda canais e cargos e recusa o que é perigoso', async () =
   assert.match((await roleSet('testador', roles.mod)).said, /poderes de equipe/); await roleSet('apoiador', roles.news); await roleSet('testador', roles.news);
   await roleSet('entrada', roles.player); await roleSet('equipe', roles.staff);
   assert.equal(store.get('entry_role'), roles.player.id); assert.equal(store.get('staff_role'), roles.staff.id);
-  const view = await world.command(owner, 'configurar', [['ver', 'sub', []]]), card = view.answers[0].body.data.embeds[0].description;
-  assert.match(card, /Tudo certo com as permissões/); assert.doesNotMatch(card, /não escolhido/);
+  const view = await world.command(owner, 'configurar', [['ver', 'sub', []]]), card = view.answers.at(-1).body.embeds[0].description;
+  assert.match(card, /Tudo certo com as permissões/); assert.deepEqual(card.split('\n').filter((line) => line.includes('não escolhido')).map((line) => /(Chat|conversa) em (Português|English): /.test(line)), [true, true, true, true], 'só falta o que o /montar cria'); assert.match(card, /Tradução dos tickets: desligada/);
 });
 
 test('painel de cargos: dá, tira e não entrega cargo de equipe', async () => {
@@ -50,11 +50,11 @@ test('painel de cargos: dá, tira e não entrega cargo de equipe', async () => {
   assert.match((await world.click(person, button.custom_id)).said, /poderes de equipe/); world.dispatch('GUILD_ROLE_UPDATE', { guild_id: world.guildId, role: roles.news });
 });
 
-test('boas-vindas marcam só quem entrou; aceitar as regras dá o cargo', async () => {
+test('boas-vindas: chama só quem entrou, sem cartão no canal; aceitar as regras dá o cargo', async () => {
   const person = world.person('bruno'), before = world.sent(channels.hello).length;
   world.dispatch('GUILD_MEMBER_ADD', { ...person, guild_id: world.guildId }); await world.quiet();
   const [hello] = world.sent(channels.hello).slice(before);
-  assert.equal(hello.content, `<@${person.user.id}>`); assert.deepEqual(hello.allowed_mentions.users, [person.user.id]); assert.match(hello.embeds[0].description, new RegExp(`<#${channels.rules.id}>`)); assert.doesNotMatch(JSON.stringify(hello), /\{\w+\}/);
+  assert.match(hello.content, new RegExp(`^<@${person.user.id}>\\n🇧🇷 Bem-vindo![^\\n]+\\n🇺🇸 Welcome!`)); assert.deepEqual(hello.components[0].components.map((entry) => entry.custom_id), ['lang:set:pt', 'lang:set:en']); assert.deepEqual(hello.allowed_mentions.users, [person.user.id]); assert.equal(hello.embeds?.length ?? 0, 0); assert.doesNotMatch(JSON.stringify(hello), /\{\w+\}/);
   assert.match((await world.click(person, 'role:rules')).said, /Regras aceitas/); assert.equal(world.did('PUT', new RegExp(`/members/${person.user.id}/roles/${roles.player.id}`)).length, 1);
 });
 
@@ -113,11 +113,11 @@ test('ticket: privado, um por pessoa, conversa guardada, e só a equipe apaga', 
 test('apoiar o projeto: botão próprio, com as suas perguntas e o seu canal', async () => {
   await world.command(owner, 'painel', [['tipo', 'string', 'tickets']]);
   assert.deepEqual(world.sent(channels.general).at(-1).components[0].components.map((entry) => entry.custom_id), ['ticket:open', 'ticket:support', 'test:ask']);
-  const person = world.person('hugo'), form = (await world.click(person, 'ticket:support')).answers[0].body; assert.equal(form.type, 9); assert.equal(form.data.custom_id, 'ticket:offer');
+  const person = world.person('hugo'), form = (await world.click(person, 'ticket:support')).answers[0].body; assert.equal(form.type, 9); assert.equal(form.data.custom_id, 'ticket:offer:pt');
   const [area] = form.data.components[0].component.options, first = world.requests.length;
   assert.match((await world.submit(person, 'ticket:offer', { area: [area.value], details: 'Modelo armas no Blender', link: 'https://exemplo.com/obra' })).said, /Ticket aberto/);
   const made = world.requests.slice(first).find(({ method, path }) => method === 'POST' && path.endsWith('/channels')).body; assert.match(made.name, /^apoio-\d{4}$/); assert.ok(BigInt(overwrite(made, world.guildId).deny) & P.ViewChannel);
-  const [hello] = world.sent({ id: store.openTickets(person.user.id)[0].channelId }); assert.match(hello.content, /obrigado por querer apoiar/); assert.equal(hello.embeds[0].title, `Apoio ao projeto: ${area.value}`); assert.match(hello.embeds[0].description, /armas no Blender[\s\S]*exemplo\.com\/obra/); assert.deepEqual(hello.allowed_mentions.roles, [roles.staff.id]);
+  const [hello] = world.sent({ id: store.openTickets(person.user.id)[0].channelId }); assert.match(hello.content, /obrigado por querer apoiar/); assert.equal(hello.embeds[0].title, `Apoio ao projeto: ${area.label}`); assert.match(hello.embeds[0].description, /armas no Blender[\s\S]*exemplo\.com\/obra/); assert.deepEqual(hello.allowed_mentions.roles, [roles.staff.id]);
   assert.match((await world.click(person, 'ticket:support')).said, /já tem um ticket aberto/);
 });
 

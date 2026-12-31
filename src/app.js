@@ -1,5 +1,6 @@
 import { quiet, Refusal } from './common.js';
 import * as build from './features/build.js';
+import * as language from './features/language.js';
 import * as moderation from './features/moderation.js';
 import * as roles from './features/roles.js';
 import * as names from './features/names.js';
@@ -8,10 +9,12 @@ import * as setup from './features/setup.js';
 import * as suggestions from './features/suggestions.js';
 import * as testers from './features/testers.js';
 import * as tickets from './features/tickets.js';
+import * as translation from './features/translation.js';
+import { langHere, say as sayIn } from './languages.js';
 
 export const commands = [...build.commands, ...names.commands, ...setup.commands, ...say.commands, ...moderation.commands, ...suggestions.commands];
 const byName = new Map(commands.map((command) => [command.data.name, command]));
-const buttons = { ...build.buttons, ...names.buttons, ...roles.buttons, ...testers.buttons, ...tickets.buttons };
+const buttons = { ...build.buttons, ...language.buttons, ...names.buttons, ...roles.buttons, ...testers.buttons, ...tickets.buttons, ...translation.buttons };
 const modals = { ...say.modals, ...testers.modals, ...tickets.modals };
 
 /** "area:action:argument" -> what to do and with what. */
@@ -37,7 +40,7 @@ export async function onInteraction(app, interaction) {
     if (interaction.isAutocomplete()) return;
     const known = error instanceof Refusal;
     if (!known) console.error(`Erro em ${interaction.commandName ?? interaction.customId}:`, error);
-    const text = known ? error.message : error.code === 50013 || error.code === 50001 ? 'O Discord não me deixou fazer isso: falta permissão. A equipe pode conferir com `/configurar ver`.' : 'Algo deu errado aqui. Tente de novo; se continuar, avise a equipe.';
+    const text = known ? error.message : sayIn(langHere(app, interaction), error.code === 50013 || error.code === 50001 ? 'erroPermissao' : 'erroGeral');
     await (interaction.deferred || interaction.replied ? interaction.followUp(quiet(text)) : interaction.reply(quiet(text))).catch(() => {});
   }
 }

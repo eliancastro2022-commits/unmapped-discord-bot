@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { commands } from '../src/app.js';
 import { minutesText, targetProblem } from '../src/common.js';
 import { Store } from '../src/db.js';
 import { Filter, printOf } from '../src/features/filter.js';
 import { punishmentFor } from '../src/features/moderation.js';
-import { config, fill, texts } from '../src/settings.js';
+import { translationText } from '../src/features/translation.js';
+import { config, fill, readTexts, texts } from '../src/settings.js';
+import { pack, unpack } from '../src/translator.js';
 
 const rules = { ...config.filtro, palavrasProibidas: ['trapaça', 'cheat grátis'], convitesPermitidos: ['unmapped'] };
 const text = (content, more = {}) => new Filter(rules).checkText({ content, mentions: 0, hoursHere: 1000, ...more })?.reason ?? null;
@@ -53,8 +59,8 @@ test('a memória guarda avisos e tickets', () => {
   store.addWarning('u', 'm', 'antigo', old); const id = store.addWarning('u', 'm', 'novo');
   assert.equal(store.warnings('u').length, 2); assert.equal(store.warnings('u', Date.now() - 30 * 86_400_000).length, 1);
   assert.ok(store.removeWarning(id)); assert.ok(!store.removeWarning(id));
-  const ticket = store.addTicket('u', 'ajuda'); store.setTicketChannel(ticket, 'c');
-  assert.ok(store.claimTicket(ticket, 'a')); assert.ok(!store.claimTicket(ticket, 'b')); assert.equal(store.ticketIn('c').claimedBy, 'a');
+  const ticket = store.addTicket('u', 'ajuda', 'en'); store.setTicketChannel(ticket, 'c');
+  assert.equal(store.ticketIn('c').lang, 'en'); assert.ok(store.claimTicket(ticket, 'a')); assert.ok(!store.claimTicket(ticket, 'b')); assert.equal(store.ticketIn('c').claimedBy, 'a');
   assert.ok(store.closeTicket(ticket)); assert.ok(!store.closeTicket(ticket)); assert.equal(store.openTickets('u').length, 0); assert.ok(store.reopenTicket(ticket));
   store.set('a', '1'); store.set('a', '2'); assert.equal(store.get('a'), '2'); assert.equal(store.get('b'), null); store.close();
 });
@@ -68,4 +74,40 @@ test('textos e comandos', () => {
   assert.equal(new Set(names.map((command) => command.name)).size, names.length);
   // Nothing here is for everybody: people use the buttons.
   for (const command of names) assert.ok(BigInt(command.default_member_permissions) > 0n, command.name);
+});
+
+test('idiomas: os arquivos dizem as mesmas coisas e cabem no Discord', () => {
+  const languages = ['pt', 'en', 'es'].map((lang) => lang === 'pt' ? texts : readTexts(lang)), gaps = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
+  const compare = (a, b, where) => {
+    assert.equal(typeof a, typeof b, where); if (typeof a === 'string') { if (!where.endsWith('tipo')) assert.deepEqual(gaps(a), gaps(b), where); assert.ok(b.trim(), where); return; }
+    if (!Array.isArray(a) && /cargos\.nomes$|motivos$/.test(where)) return;
+    assert.deepEqual(Object.keys(a), Object.keys(b), where); for (const key of Object.keys(a)) compare(a[key], b[key], `${where}.${key}`);
+  };
+  const { nomes, ...shared } = texts; for (const other of languages.slice(1)) compare(shared, other, '');
+  for (const { tickets, apoio, testes, regras, inicio, idioma, respostas: said, cargos } of languages) {
+    for (const title of [tickets.titulo, apoio.titulo, testes.titulo, said.assunto, said.oQue, said.apoioComo, said.apoioConte, said.apoioLink]) assert.ok(title.length <= 45, title);
+    for (const help of [said.oQueAjuda, said.apoioConteAjuda, ...apoio.opcoes]) assert.ok(help.length <= 100, help);
+    for (const button of [tickets.botao, apoio.botao, testes.botao, regras.botao, inicio.botao, idioma.ler, idioma.sair, idioma.verRegras, said.traducaoLigar, said.traducaoDesligar, ...Object.values(cargos.nomes)]) assert.ok(button.length <= 80, button);
+    for (const { tipo, pergunta, ajuda = '', opcoes = ['x'] } of testes.perguntas) { assert.ok(['texto', 'longo', 'lista'].includes(tipo)); assert.ok(pergunta.length <= 45 && ajuda.length <= 100 && opcoes.length > 0 && opcoes.length <= 25, pergunta); }
+  }
+  // Every reason of the filter has its words in the other languages.
+  const reasons = [...readFileSync(new URL('../src/features/filter.js', import.meta.url), 'utf8').matchAll(/reason: '([^']+)'|same, '([^']+)'|many, '([^']+)'/g)].map((match) => match[1] ?? match[2] ?? match[3]); assert.equal(reasons.length, 6);
+  for (const other of languages.slice(1)) for (const reason of reasons) assert.ok(other.motivos[reason], reason);
+});
+
+test('um arquivo de memória de antes dos idiomas continua valendo', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'bot-')), file = join(folder, 'bot.db'), old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, channel_id TEXT UNIQUE, subject TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', claimed_by TEXT, opened_at INTEGER NOT NULL, closed_at INTEGER);
+    CREATE TABLE applications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', at INTEGER NOT NULL, decided_by TEXT, decided_at INTEGER);
+    INSERT INTO tickets (user_id, channel_id, subject, opened_at) VALUES ('u', 'c', 'antigo', 1); INSERT INTO applications (user_id, at) VALUES ('u', 1);`); old.close();
+  for (let time = 0; time < 2; time++) { const store = new Store(file); assert.deepEqual({ ...store.ticketIn('c') }, { id: 1, userId: 'u', channelId: 'c', subject: 'antigo', status: 'open', claimedBy: null, lang: 'pt', translate: 1 }); assert.equal(store.application(1).lang, 'pt'); store.close(); }
+  const store = new Store(file); for (const lang of ['pt', 'en', 'pt']) store.addLanguage('u', lang); assert.deepEqual(store.languages('u'), ['pt', 'en']); store.removeLanguage('u', 'pt'); assert.deepEqual(store.languages('u'), ['en']); assert.deepEqual(store.languages('x'), []); store.close();
+  rmSync(folder, { recursive: true });
+});
+
+test('tradução: links, marcações e código não são traduzidos e voltam iguais', () => {
+  const text = 'Olá <@123>, veja https://a.com/?x=1&y=2 em <#9> & rode `npm <i>`\n<:ok:55> 1 < 2'; assert.equal(unpack(pack(text)), text);
+  assert.match(pack(text), /<x>&lt;@123&gt;<\/x>/); assert.match(pack(text), /<x>https:\/\/a\.com\/\?x=1&amp;y=2<\/x>/); assert.match(pack(text), /1 &lt; 2$/);
+  const [one] = translationText({ text: 'Hi', from: 'pt' }, 'en'); assert.equal(one, '-# 🇺🇸 Automatic translation from Portuguese\nHi'); assert.match(translationText({ text: 'Oi', from: 'ja' }, 'pt')[0], /^-# 🇧🇷 Tradução automática\nOi$/);
+  const long = translationText({ text: 'palavra '.repeat(480), from: 'en' }, 'pt'); assert.ok(long.length > 1 && long.every((part) => part.length <= 2000)); assert.equal(long.join(' ').match(/palavra/g).length, 480);
 });

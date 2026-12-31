@@ -1,4 +1,5 @@
 import { card, isStaff, minutesText, record, tell } from '../common.js';
+import { duration, langOf, say, textsOf } from '../languages.js';
 import { config } from '../settings.js';
 import { warn } from './moderation.js';
 
@@ -83,9 +84,10 @@ export async function onMessage(app, filter, message, edited = false) {
   lastWarning.set(member.id, Date.now());
   setTimeout(() => lastWarning.delete(member.id), ONE_WARNING_EVERY).unref();
 
+  const lang = langOf(app, member), servidor = app.guild.name;
   if (found.gentle) {
     // Not a fault of somebody who just arrived: they are told, not warned.
-    await tell(member.user, `Sua mensagem em **${app.guild.name}** foi apagada porque quem acabou de entrar ainda não pode mandar links. É uma proteção contra golpes; tente de novo mais tarde.`);
+    await tell(member.user, say(lang, 'filtroNovato', { servidor }));
     await record(app, card('Filtro: mensagem apagada', `${member} em ${channel}\n**Motivo:** ${found.reason}`));
     return;
   }
@@ -93,6 +95,6 @@ export async function onMessage(app, filter, message, edited = false) {
   if (found.minutes && member.moderatable) { await member.timeout(found.minutes * 60_000, found.reason); minutes = found.minutes; }
   const { count, silenced } = await warn(app, member, app.client.user.id, `Filtro: ${found.reason}`);
   minutes = Math.max(minutes, silenced);
-  await tell(member.user, `Sua mensagem em **${app.guild.name}** foi apagada.\nMotivo: ${found.reason}.${minutes ? `\nVocê ficará sem falar por ${minutesText(minutes)}.` : ''}`);
+  await tell(member.user, `${say(lang, 'filtroApagada', { servidor, motivo: textsOf(lang).motivos[found.reason] ?? found.reason })}${minutes ? `\n${say(lang, 'filtroSilenciado', { tempo: duration(minutes, lang) })}` : ''}`);
   await record(app, card('Filtro: aviso automático', `${member} em ${channel}\n**Motivo:** ${found.reason}\n**Avisos válidos:** ${count}${minutes ? `\n**Silenciado por:** ${minutesText(minutes)}` : ''}\n**Texto:** ${message.content.slice(0, 600).replaceAll('`', "'") || '(só arquivos)'}`));
 }

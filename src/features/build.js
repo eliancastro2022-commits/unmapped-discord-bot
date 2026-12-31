@@ -1,13 +1,19 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType as T, OverwriteType, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 import { card, NEEDED, quiet, record, Refusal, roleProblem } from '../common.js';
+import { chatKey, chosen, flagButtons, flagCalls, HOME, LANGS, languageRole, MANY, roleKey, rows, textsOf } from '../languages.js';
 import { fill, texts } from '../settings.js';
 import { rolesPanel, rulesPanel } from './roles.js';
 import { ticketsPanel } from './tickets.js';
+import { tidyWelcome } from './welcome.js';
 
 const TEXT = [T.GuildText, T.GuildAnnouncement], VOICE = [T.GuildVoice, T.GuildStageVoice], FORUM = [T.GuildForum, T.GuildMedia], CATEGORY = [T.GuildCategory];
 const READ = ['ViewChannel', 'ReadMessageHistory'], WRITE = ['SendMessages', 'SendMessagesInThreads'], THREADS = ['CreatePublicThreads', 'CreatePrivateThreads'], TALK = ['Connect', 'Speak'];
 /** The only permissions this command touches. Any other one, and any role it does not know, stays as it was. */
 const SCOPE = [...READ, ...WRITE, ...THREADS, ...TALK];
+
+/** "📌 INÍCIO" and "inicio" are the same name. */
+export const plain = (name) => name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+const PRETTY = new Map([...texts.nomes.categorias, ...texts.nomes.canais].map((name) => [plain(name), name]));
 
 const ROLES = [
   { key: 'staff', name: 'Equipe', keep: 'staff_role', known: /^(equipe|staff|moderador|moderadora|moderadores|moderacao|mod|mods)$/, about: 'cuida dos tickets, apaga mensagens e silencia', more: { hoist: true, permissions: [P.ManageMessages, P.ManageThreads, P.ModerateMembers] } },
@@ -15,6 +21,7 @@ const ROLES = [
   { key: 'tester', name: 'Testador', keep: 'tester_role', known: /^(testador|testadora|testadores|testers?|playtesters?)$/, about: 'recebe quem tiver o pedido de teste aprovado', given: true },
   { key: 'supporter', name: 'Apoiador', keep: 'supporter_role', known: /^(apoiador|apoiadora|apoiadores|supporters?)$/, about: 'a equipe dá a quem apoia o projeto; só ele pode pedir para testar', more: { hoist: true, permissions: [] }, given: true },
   { key: 'news', name: 'Avisos de novidades', known: /^avisosdenovidades$/, about: 'cada pessoa escolhe', emoji: '🔔', given: true },
+  ...(MANY ? LANGS.map(({ codigo, nome, bandeira, chat }) => ({ key: codigo, name: `${bandeira} ${nome}`, keep: roleKey(codigo), known: new RegExp(`^${plain(nome)}$`), about: `quem clica na bandeira recebe; abre o #${chat}`, given: true, lang: codigo })) : []),
 ];
 
 /** Roles that people could choose before and that now have another way. They leave the panel; nobody deletes them. */
@@ -26,6 +33,7 @@ const MODES = {
   board: { title: '📢 Todos leem, só a equipe escreve', everyone: [READ, [...WRITE, ...THREADS]], staff: [[...READ, ...WRITE]] },
   forum: { title: '💡 Todos leem, só quem aceitou as regras escreve', everyone: [READ, WRITE], member: [WRITE], staff: [[...READ, ...WRITE]] },
   members: { title: '💬 Só quem aceitou as regras', everyone: [[], ['ViewChannel']], member: [[...READ, ...WRITE, ...TALK]], staff: [[...READ, ...WRITE, ...TALK]] },
+  language: { title: '🌎 Quem aceitou as regras, cada um no chat do seu idioma', everyone: [[], ['ViewChannel']], language: [[...READ, ...WRITE, ...TALK]], staff: [[...READ, ...WRITE, ...TALK]] },
   testers: { title: '🧪 Só testadores', everyone: [[], ['ViewChannel']], tester: [[...READ, ...WRITE, ...TALK]], staff: [[...READ, ...WRITE, ...TALK]] },
   testersBoard: { title: '🧪 Só testadores, e só a equipe escreve', everyone: [[], ['ViewChannel']], tester: [READ, [...WRITE, ...THREADS]], staff: [[...READ, ...WRITE]] },
   staff: { title: '🔒 Só a equipe', everyone: [[], ['ViewChannel']], staff: [[...READ, ...WRITE, ...TALK]] },
@@ -43,7 +51,7 @@ const LAYOUT = [
   { name: 'bugs', types: FORUM, mode: 'forum' },
   { name: 'bastidores', types: TEXT, mode: 'board' },
   { name: 'Comunidade', types: CATEGORY, mode: 'members' },
-  { name: 'chat', types: TEXT, mode: 'members' },
+  ...(MANY ? LANGS.map(({ codigo, chat }, index) => ({ name: chat, types: TEXT, mode: 'language', lang: codigo, keep: chatKey(codigo), ...(index ? { create: true, under: 'Comunidade', after: LANGS[index - 1].chat } : {}) })) : [{ name: 'chat', types: TEXT, mode: 'members' }]),
   { name: 'prints-clips', types: TEXT, mode: 'members' },
   { name: 'sala geral', types: VOICE, mode: 'members' },
   { name: 'Testes', types: CATEGORY, mode: 'testers' },
@@ -56,20 +64,18 @@ const LAYOUT = [
   { name: 'Tickets', types: CATEGORY, mode: 'staff', keep: 'ticket_category', create: true },
 ];
 
-/** "📌 INÍCIO" and "inicio" are the same name. */
-export const plain = (name) => name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
-
 function findChannel(app, { name, types, keep }) {
   const { cache } = app.guild.channels, kept = keep && cache.get(app.store.get(keep));
   return kept && types.includes(kept.type) ? kept : cache.find((channel) => types.includes(channel.type) && plain(channel.name) === plain(name));
 }
 
-/** What stays in the welcome channel. A line about a channel that does not exist is left out. */
-export function welcomePanel(app) {
-  const { titulo, texto, itens, botao, endereco } = texts.inicio;
+/** What stays in the welcome channel, with the flags. lang: for one person, in that language. A line about a channel that does not exist is left out. */
+export function welcomePanel(app, lang) {
+  const { titulo, texto, itens, botao, endereco } = textsOf(lang).inicio, site = new ButtonBuilder().setLabel(botao).setStyle(ButtonStyle.Link).setURL(endereco);
   const places = Object.fromEntries(LAYOUT.map((spec) => [plain(spec.name), findChannel(app, spec)]).filter(([, channel]) => channel).map(([name, channel]) => [name, `${channel}`]));
   const lines = itens.map((item) => fill(item, places)).filter((line) => !/\{\w+\}/.test(line));
-  return { embeds: [card(titulo, [texto, ...lines].join('\n\n'))], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel(botao).setStyle(ButtonStyle.Link).setURL(endereco))] };
+  const embeds = [card(titulo, [texto, ...lines].join('\n\n'))];
+  return lang || !MANY ? { embeds, components: rows([site]) } : { content: flagCalls(), embeds, components: rows([...flagButtons(), site]) };
 }
 
 function findRole(app, { key, keep, known }, chat) {
@@ -78,14 +84,14 @@ function findRole(app, { key, keep, known }, chat) {
   const free = cache.filter((role) => role.id !== app.guild.id && !role.managed), named = free.filter((role) => known.test(plain(role.name))).sort((a, b) => b.position - a.position).first();
   if (named || key !== 'member' || !chat) return named;
   // The chat was already closed: the one role that opens it is the one of the members, whatever its name.
-  const opens = free.filter((role) => chat.permissionOverwrites.cache.get(role.id)?.allow.has(P.ViewChannel) && !roleProblem(role, app.guild.members.me));
+  const languages = ROLES.filter(({ lang }) => lang), opens = free.filter((role) => !languages.some((spec) => app.store.get(spec.keep) === role.id || spec.known.test(plain(role.name))) && chat.permissionOverwrites.cache.get(role.id)?.allow.has(P.ViewChannel) && !roleProblem(role, app.guild.members.me));
   return opens.size === 1 ? opens.first() : undefined;
 }
 
 /** What exists, what is missing and what stops the bot. Changes nothing. */
 function look(app) {
   const me = app.guild.members.me, channels = LAYOUT.map((spec) => ({ spec, channel: findChannel(app, spec) }));
-  const chat = channels.find(({ spec }) => spec.name === 'chat').channel, roles = ROLES.map((spec) => ({ spec, role: findRole(app, spec, chat) }));
+  const chat = channels.find(({ spec }) => spec.name === LANGS[0].chat).channel, roles = ROLES.map((spec) => ({ spec, role: findRole(app, spec, chat) }));
   const problems = [], missing = Object.entries(NEEDED).filter(([flag]) => flag !== 'MentionEveryone' && !me.permissions.has(P[flag])).map(([, name]) => name);
   if (missing.length) problems.push(`Faltam permissões no meu cargo: ${missing.join(', ')}.`);
   for (const { spec, role } of roles) {
@@ -105,11 +111,12 @@ function describe({ channels, roles, problems, leaving }) {
   if (roles.some(({ role }) => role)) lines.push('Não mudo os poderes dos cargos que já existem.');
   lines.push('', '**Quem vê e quem escreve**');
   for (const [mode, { title }] of Object.entries(MODES)) {
-    const names = channels.filter(({ spec, channel }) => spec.mode === mode && spec.types !== CATEGORY && (channel || spec.create)).map(({ spec, channel }) => channel ? `${channel}` : `#${spec.name}`);
+    const names = channels.filter(({ spec, channel }) => spec.mode === mode && spec.types !== CATEGORY && (channel || spec.create)).map(({ spec, channel }) => `${channel ?? `#${spec.name}`}${spec.lang ? ` ${LANGS.find(({ codigo }) => codigo === spec.lang).bandeira}` : ''}`);
     if (mode === 'staff') names.push('os tickets');
     if (names.length) lines.push(`${title}: ${names.join(', ')}`);
   }
-  lines.push('', '**Mensagens fixas:** boas-vindas, regras, cargos e suporte (tickets, apoio e pedido de teste), cada uma no seu canal.');
+  lines.push('', '**Mensagens fixas:** boas-vindas, regras, cargos e suporte (tickets, apoio e pedido de teste), cada uma no seu canal, com botões de idioma.', `**Limpeza:** no boas-vindas fica só o painel. Apago as mensagens antigas que eu mandei para quem entrou; agora quem chega aparece em uma linha no chat do seu idioma.`);
+  if (roles.some(({ spec, role }) => spec.lang && !role)) lines.push(`Quem já aceitou as regras recebe o cargo ${LANGS[0].bandeira} ${LANGS[0].nome} e continua no #${LANGS[0].chat}. Para trocar, é só clicar na outra bandeira.`);
   const absent = channels.filter(({ spec, channel }) => !channel && !spec.create).map(({ spec }) => spec.name);
   if (absent.length) lines.push('', `Não achei e vou pular: ${absent.join(', ')}.`);
   if (problems.length) lines.push('', '**Antes de continuar**', ...problems.map((problem) => `⚠️ ${problem}`));
@@ -118,10 +125,10 @@ function describe({ channels, roles, problems, leaving }) {
 }
 
 /** Puts on a channel only what is different. The bot comes first and @everyone last, so that the bot never closes the door on itself. */
-async function adjust(app, channel, mode, ids) {
-  const voice = VOICE.includes(channel.type) || channel.type === T.GuildCategory, mine = app.guild.members.me.permissions, rules = { bot: [[...READ, ...WRITE, 'Connect']], ...MODES[mode] };
+async function adjust(app, channel, { mode, lang }, all) {
+  const voice = VOICE.includes(channel.type) || channel.type === T.GuildCategory, mine = app.guild.members.me.permissions, rules = { bot: [[...READ, ...WRITE, 'Connect']], ...MODES[mode] }, ids = { ...all, language: all[lang] };
   let changes = 0;
-  for (const group of ['bot', 'staff', 'member', 'tester', 'everyone']) {
+  for (const group of ['bot', 'staff', ...(lang ? ['language'] : []), 'member', 'tester', 'everyone']) {
     // Discord refuses, from a bot, permissions that the bot itself does not have.
     const [allow = [], deny = []] = (rules[group] ?? []).map((list) => list.filter((flag) => mine.has(P[flag]) && (voice || !TALK.includes(flag))));
     const now = channel.permissionOverwrites.cache.get(ids[group]), want = Object.fromEntries(SCOPE.map((flag) => [flag, allow.includes(flag) ? true : deny.includes(flag) ? false : null]));
@@ -138,6 +145,23 @@ function keepState(app, list) {
   const state = backup(app);
   for (const { channel } of list) state[channel.id] ??= channel.permissionOverwrites.cache.map(({ id, type, allow, deny }) => ({ id, type, allow: String(allow.bitfield), deny: String(deny.bitfield) }));
   app.store.set('before_build', JSON.stringify(state));
+}
+
+/** Who accepted the rules before there were languages gets the one they chose, or the one of the team: otherwise the chat would close on them. */
+async function giveFirstLanguage(app, entryRole) {
+  const members = await app.guild.members.fetch();
+  for (const member of members.values()) {
+    if (member.user.bot || !member.roles.cache.has(entryRole) || LANGS.some(({ codigo }) => member.roles.cache.has(app.store.get(roleKey(codigo))))) continue;
+    for (const lang of chosen(app, member).length ? chosen(app, member) : [HOME]) await member.roles.add(languageRole(app, lang), 'Comando /montar: já tinha aceitado as regras');
+  }
+  return true;
+}
+
+/** The name with an emoji, when /emojis was already used. Undoing it takes this one back too. */
+const nameFor = (app, name) => Object.keys(JSON.parse(app.store.get('names_before') ?? '{}')).length ? PRETTY.get(plain(name)) ?? name : name;
+function keepName(app, channel, name) {
+  if (channel.name === name) return;
+  app.store.set('names_before', JSON.stringify({ ...JSON.parse(app.store.get('names_before')), [channel.id]: { old: name, new: channel.name } }));
 }
 
 /** Posts a panel, or brings up to date the one already there. */
@@ -178,23 +202,33 @@ async function apply(app, interaction) {
     }
     for (const { roleId } of found.leaving) store.removeSelfRole(roleId);
     // Without them a door would be closed with nobody holding the key.
-    if (!ids.staff || !ids.member || !ids.tester) return interaction.editReply({ embeds: [card('Não deu para montar', `O Discord não me deixou criar: ${failed.join(', ')}. Não mexi nos canais.`)] });
+    if (['staff', 'member', 'tester', ...(MANY ? LANGS.map(({ codigo }) => codigo) : [])].some((key) => !ids[key])) return interaction.editReply({ embeds: [card('Não deu para montar', `O Discord não me deixou criar: ${failed.join(', ')}. Não mexi nos canais.`)] });
+
+    const moved = !MANY || await attempt('cargo de idioma de quem já estava aqui', () => giveFirstLanguage(app, ids.member));
 
     const at = {};
     for (const { spec, channel } of found.channels) {
       const place = channel ?? (spec.create ? await attempt(`canal ${spec.name}`, () => guild.channels.create({
-        name: spec.name, type: spec.types[0], parent: at[spec.under]?.id, reason,
+        name: nameFor(app, spec.name), type: spec.types[0], parent: at[spec.under]?.id, reason,
         // Born closed when it is not for everybody: nobody sees it before its permissions are ready.
         permissionOverwrites: MODES[spec.mode].everyone[1]?.includes('ViewChannel') ? [{ id: guild.id, type: OverwriteType.Role, deny: [P.ViewChannel] }, { id: ids.bot, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages] }] : [],
       })) : null);
       if (!place) continue;
       at[spec.name] = place;
       if (spec.keep) store.set(spec.keep, place.id);
-      await attempt(`permissões de ${place.name}`, () => adjust(app, place, spec.mode, ids));
+      if (!channel) {
+        keepName(app, place, spec.name);
+        // Below the one it belongs with. Only looks: it does not matter if Discord refuses.
+        if (at[spec.after]) await place.setPosition(at[spec.after].position + 1).catch(() => {});
+      }
+      // Somebody did not get the role: this door stays as it is, or they would be left outside.
+      if (spec.lang && !moved) { failed.push(`permissões de ${place.name}`); continue; }
+      await attempt(`permissões de ${place.name}`, () => adjust(app, place, spec, ids));
     }
     for (const [name, key, content] of [['boas-vindas', 'welcome_panel', welcomePanel(app)], ['regras', 'rules_panel', rulesPanel()], ['cargos', 'roles_panel', rolesPanel(store)], ['suporte', 'tickets_panel', ticketsPanel()]]) {
       if (at[name]) await attempt(`painel de ${name}`, () => publish(app, key, at[name], content));
     }
+    if (at['boas-vindas']) await attempt('limpeza do boas-vindas', () => tidyWelcome(app, at['boas-vindas']));
 
     const admin = guild.members.me.permissions.has(P.Administrator);
     const notifies = guild.members.me.roles.cache.some((role) => role.permissions.has(P.MentionEveryone, false));

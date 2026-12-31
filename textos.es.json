@@ -1,0 +1,170 @@
+{
+  "inicio": {
+    "titulo": "Bienvenido a UNMAPPED",
+    "texto": "Este es el servidor oficial del juego de supervivencia en primera persona, de mundo abierto, que está en desarrollo.",
+    "itens": [
+      "🌎 Elige tu idioma con los botones de abajo. Es el que abre tu chat.",
+      "📜 Lee {regras} y haz clic en **He leído y acepto** para desbloquear el chat.",
+      "🔔 Elige tus avisos en {cargos}.",
+      "📢 Las noticias salen en {novidades}, y el día a día del juego en {bastidores}.",
+      "💡 ¿Tienes una idea? Publícala en {sugestoes}.",
+      "🐞 ¿Encontraste un error? Cuéntalo en {bugs}.",
+      "🤝 ¿Quieres hablar con el equipo, apoyar el proyecto o probar el juego? Ve a {suporte}."
+    ],
+    "botao": "Sitio oficial",
+    "endereco": "https://playunmapped.com"
+  },
+  "regras": {
+    "titulo": "Reglas del servidor",
+    "itens": [
+      "**Respeta a todos.** Nada de insultos, prejuicios, amenazas ni acoso.",
+      "**Sin spam.** No repitas mensajes, no menciones a la gente sin motivo ni promociones otros servidores.",
+      "**Contenido adecuado.** Nada de contenido adulto, violento real o ilegal.",
+      "**Protege tus datos.** No publiques datos personales, tuyos ni de otras personas.",
+      "**Usa el canal correcto.** Las sugerencias van en el foro de sugerencias; los problemas con el equipo, en un ticket.",
+      "**Sin trampas.** No difundas trampas ni fallos. ¿Encontraste uno? Cuéntaselo al equipo en un ticket."
+    ],
+    "rodape": "Al hacer clic en el botón, confirmas que has leído y aceptas las reglas.",
+    "botao": "He leído y acepto"
+  },
+  "cargos": {
+    "titulo": "Elige tus roles",
+    "texto": "Haz clic para recibir un rol. Haz clic otra vez para quitarlo.",
+    "nomes": {
+      "Avisos de novidades": "Avisos de noticias"
+    }
+  },
+  "tickets": {
+    "titulo": "Hablar con el equipo",
+    "texto": "¿Un problema con la cuenta, una denuncia o algo que no cabe en un canal abierto? Abre un ticket. Solo tú y el equipo ven la conversación.\n\n**¿Quieres apoyar el proyecto?** Arte, sonido, programación, difusión u otra idea: haz clic en Quiero apoyar el proyecto y cuéntanos.\n\n**¿Quieres probar el juego?** Las plazas son para quienes apoyan el proyecto. Si ya lo haces, responde unas preguntas y el equipo valorará tu solicitud.",
+    "botao": "Abrir ticket",
+    "aberto": "{pessoa}, el equipo ha sido avisado y responderá aquí. Si tienes una captura o un vídeo, puedes enviarlo."
+  },
+  "apoio": {
+    "titulo": "Apoyar UNMAPPED",
+    "botao": "Quiero apoyar el proyecto",
+    "opcoes": ["Arte y modelos 3D", "Programación", "Sonido y música", "Vídeos y difusión", "Traducción", "Apoyo económico", "Otra idea"],
+    "aberto": "{pessoa}, ¡gracias por querer apoyar UNMAPPED! El equipo ha sido avisado y responderá aquí. Si tienes ejemplos de tu trabajo, puedes enviarlos.",
+    "aceito": "{pessoa}, ahora apoyas oficialmente a UNMAPPED. ¡Gracias! Si quieres probar el juego, haz tu solicitud en {suporte}."
+  },
+  "testes": {
+    "titulo": "Solicitud para probar UNMAPPED",
+    "botao": "Quiero probar el juego",
+    "perguntas": [
+      {
+        "tipo": "texto",
+        "pergunta": "¿Cómo es tu PC?",
+        "ajuda": "Procesador, tarjeta gráfica y memoria. Ejemplo: Ryzen 5 5600, RTX 3060, 16 GB"
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "¿Cuánto tiempo a la semana puedes probar?",
+        "opcoes": ["Hasta 2 horas", "De 2 a 5 horas", "De 5 a 10 horas", "Más de 10 horas"]
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "¿Qué juegos de supervivencia has jugado?",
+        "ajuda": "Cuenta también qué te gusta y qué no te gusta de ellos."
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "Cuenta un error que viste en algún juego",
+        "ajuda": "Qué hiciste, qué esperabas y qué pasó. Así es como el equipo necesita recibirlo."
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "¿Guardas en secreto las pruebas?",
+        "ajuda": "Nada de las versiones de prueba puede mostrarse sin permiso del equipo.",
+        "opcoes": ["Sí, de acuerdo", "No puedo prometerlo"]
+      }
+    ],
+    "soApoiadores": "Las plazas de prueba son para quienes apoyan el proyecto. Haz clic en **Quiero apoyar el proyecto** y cuenta cómo quieres ayudar; el equipo hablará contigo.",
+    "jaTesta": "Ya pruebas el juego. Sigue los avisos en los canales de prueba.",
+    "enviado": "¡Solicitud enviada! El equipo la leerá con calma. La respuesta llegará por mensaje privado.",
+    "aprovado": "Buenas noticias: ¡tu solicitud para probar UNMAPPED fue aprobada! Los canales de prueba ya aparecen en el servidor.",
+    "recusado": "Tu solicitud para probar UNMAPPED no fue aceptada esta vez. Puedes volver a pedirlo en {dias}."
+  },
+  "idioma": {
+    "ler": "Leer en español",
+    "chamada": "🇪🇸 ¡Bienvenido! Haz clic en la bandera para empezar en español.",
+    "sair": "Salir del chat en español",
+    "falta": "Idioma elegido: **español**. Falta un paso: lee y acepta las reglas.",
+    "pronto": "Idioma elegido: **español**. Tu chat es {chat}.",
+    "saiu": "Listo, saliste del chat en español.",
+    "unico": "Este es tu único idioma. Elige otro antes de salir de este.",
+    "verRegras": "Leer las reglas",
+    "pergunta": "¿En qué idioma quieres conversar?",
+    "nomes": {
+      "pt": "portugués",
+      "en": "inglés",
+      "es": "español"
+    }
+  },
+  "tempo": {
+    "dia": ["día", "días"],
+    "hora": ["hora", "horas"],
+    "minuto": ["minuto", "minutos"]
+  },
+  "respostas": {
+    "erroPermissao": "Discord no me dejó hacer eso: falta un permiso. Avisa al equipo.",
+    "erroGeral": "Algo salió mal. Inténtalo de nuevo; si continúa, avisa al equipo.",
+    "cargoSumiu": "Ese rol ya no existe. Avisa al equipo.",
+    "cargoNegado": "No puedo dar ese rol ahora. Avisa al equipo.",
+    "cargoFora": "Ese rol ya no está disponible.",
+    "cargoDado": "Listo, ahora tienes el rol {cargo}.",
+    "cargoTirado": "Quité el rol {cargo}.",
+    "regrasObrigado": "¡Gracias! Buen juego.",
+    "regrasJa": "Ya aceptaste las reglas.",
+    "regrasAceitas": "Reglas aceptadas. El servidor ya está abierto para ti.",
+    "chegou": "👋 {pessoa} llegó al servidor. Ahora somos {total}.",
+    "seuChat": "Tu chat es {chat}.",
+    "soEquipe": "Solo el equipo puede hacer eso.",
+    "naoTicket": "Este canal no es un ticket.",
+    "ticketLimite": "Ya tienes un ticket abierto: {tickets}",
+    "ticketCriando": "se está creando ahora",
+    "ticketMuitos": "Hay demasiados tickets abiertos ahora. Inténtalo más tarde o avisa al equipo.",
+    "ticketAberto": "Ticket abierto: {canal}",
+    "ticketJaFechado": "Este ticket ya está cerrado.",
+    "ticketAssumido": "{equipe} se encargará de este ticket.",
+    "ticketFechado": "Ticket cerrado",
+    "ticketFechadoPor": "Cerrado por {equipe}.",
+    "ticketReaberto": "{pessoa}, el ticket fue reabierto.",
+    "fechar": "Cerrar",
+    "escolha": "Elige una opción",
+    "assunto": "Asunto",
+    "oQue": "¿Qué pasó?",
+    "oQueAjuda": "No escribas contraseñas. El equipo nunca pide la tuya.",
+    "apoioComo": "¿Cómo quieres apoyar?",
+    "apoioConte": "Cuenta sobre ti y tu idea",
+    "apoioConteAjuda": "No escribas contraseñas ni datos de tarjeta.",
+    "apoioLink": "Enlace a tu trabajo o canal, si tienes",
+    "apoioAssunto": "Apoyo al proyecto: {area}",
+    "testeFechado": "Las solicitudes de prueba aún no están abiertas.",
+    "testePendente": "Tu solicitud ya está con el equipo. La respuesta llegará por mensaje privado.",
+    "testeEspere": "Tu última solicitud no fue aceptada. Puedes volver a pedirlo el {data}.",
+    "motivo": "**Motivo:** {motivo}",
+    "traducaoLigada": "Traducción automática activada: el equipo te lee en portugués y tú lo lees en español. La hace DeepL; no envíes contraseñas ni documentos.",
+    "traducaoDesligar": "Desactivar traducción",
+    "traducaoDesligada": "La traducción está desactivada en este ticket.",
+    "traducaoFalhou": "Traducción no disponible ahora.",
+    "dmAviso": "Recibiste un aviso en el servidor **{servidor}**.\nMotivo: {motivo}{soma}",
+    "dmAvisoSoma": "Por sumar {avisos} avisos, no podrás hablar durante {tempo}.",
+    "dmSilenciado": "No podrás hablar durante {tempo} en el servidor **{servidor}**.\nMotivo: {motivo}",
+    "dmExpulso": "Fuiste expulsado del servidor **{servidor}**.\nMotivo: {motivo}",
+    "dmBanido": "Fuiste baneado del servidor **{servidor}**.\nMotivo: {motivo}",
+    "filtroNovato": "Tu mensaje en **{servidor}** fue borrado porque quien acaba de entrar aún no puede enviar enlaces. Es una protección contra estafas; inténtalo más tarde.",
+    "filtroApagada": "Tu mensaje en **{servidor}** fue borrado.\nMotivo: {motivo}.",
+    "filtroSilenciado": "No podrás hablar durante {tempo}.",
+    "traducao": "Traducción automática",
+    "traducaoDe": "Traducción automática del {idioma}",
+    "traducaoLigar": "Activar traducción"
+  },
+  "motivos": {
+    "Marcar todo mundo com um link": "Mencionar a todos con un enlace",
+    "Convite para outro servidor": "Invitación a otro servidor",
+    "Marcar pessoas demais": "Mencionar a demasiadas personas",
+    "Palavra proibida": "Palabra prohibida",
+    "Mensagem repetida": "Mensaje repetido",
+    "Mensagens rápidas demais": "Mensajes demasiado rápidos"
+  }
+}

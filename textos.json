@@ -1,23 +1,13 @@
 {
   "nomes": {
     "categorias": ["📌 INÍCIO", "🔨 DESENVOLVIMENTO", "🔥 COMUNIDADE", "🧪 TESTES", "🔒 EQUIPE", "📨 TICKETS"],
-    "canais": [
-      "👋・boas-vindas", "📜・regras", "📢・novidades", "🔔・cargos", "🎫・suporte",
-      "💡・sugestões", "🐞・bugs", "🎬・bastidores",
-      "💬・chat", "📸・prints-clips", "🎧・sala geral",
-      "📝・feedback", "🚨・avisos-de-teste", "🎮・sala-de-teste",
-      "📋・registro", "📥・pedidos-de-teste", "🤖・cmd"
-    ]
-  },
-  "boasVindas": {
-    "titulo": "Mais um sobrevivente chegou",
-    "texto": "{pessoa}, bem-vindo ao servidor oficial do **UNMAPPED**. {regras}\n\nConheça o jogo em https://playunmapped.com",
-    "rodape": "Agora somos {total}"
+    "canais": ["👋・boas-vindas", "📜・regras", "📢・novidades", "🔔・cargos", "🎫・suporte", "💡・sugestões", "🐞・bugs", "🎬・bastidores", "💬・chat", "💬・chat-en", "💬・chat-es", "📸・prints-clips", "🎧・sala geral", "📝・feedback", "🚨・avisos-de-teste", "🎮・sala-de-teste", "📋・registro", "📥・pedidos-de-teste", "🤖・cmd"]
   },
   "inicio": {
     "titulo": "Bem-vindo ao UNMAPPED",
     "texto": "Este é o servidor oficial do jogo de sobrevivência em primeira pessoa, em mundo aberto, que está em desenvolvimento.",
     "itens": [
+      "🌎 Escolha o seu idioma nos botões abaixo. É ele que abre o seu chat.",
       "📜 Leia {regras} e clique em **Li e aceito** para liberar o chat.",
       "🔔 Escolha seus avisos em {cargos}.",
       "📢 As notícias saem em {novidades}, e o dia a dia do jogo em {bastidores}.",
@@ -43,7 +33,8 @@
   },
   "cargos": {
     "titulo": "Escolha seus cargos",
-    "texto": "Clique para receber um cargo. Clique de novo para tirar."
+    "texto": "Clique para receber um cargo. Clique de novo para tirar.",
+    "nomes": {}
   },
   "tickets": {
     "titulo": "Falar com a equipe",
@@ -62,16 +53,113 @@
     "titulo": "Pedido para testar o UNMAPPED",
     "botao": "Quero testar o jogo",
     "perguntas": [
-      { "tipo": "texto", "pergunta": "Como é o seu PC?", "ajuda": "Processador, placa de vídeo e memória. Exemplo: Ryzen 5 5600, RTX 3060, 16 GB" },
-      { "tipo": "lista", "pergunta": "Quanto tempo por semana você pode testar?", "opcoes": ["Até 2 horas", "De 2 a 5 horas", "De 5 a 10 horas", "Mais de 10 horas"] },
-      { "tipo": "longo", "pergunta": "Que jogos de sobrevivência você já jogou?", "ajuda": "Conte também o que você gosta e o que não gosta neles." },
-      { "tipo": "longo", "pergunta": "Conte um erro que você achou em algum jogo", "ajuda": "O que você fez, o que esperava e o que aconteceu. É assim que a equipe precisa receber." },
-      { "tipo": "lista", "pergunta": "Você guarda segredo sobre os testes?", "ajuda": "Nada das versões de teste pode ser mostrado sem a equipe liberar.", "opcoes": ["Sim, combinado", "Não posso prometer"] }
+      {
+        "tipo": "texto",
+        "pergunta": "Como é o seu PC?",
+        "ajuda": "Processador, placa de vídeo e memória. Exemplo: Ryzen 5 5600, RTX 3060, 16 GB"
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "Quanto tempo por semana você pode testar?",
+        "opcoes": ["Até 2 horas", "De 2 a 5 horas", "De 5 a 10 horas", "Mais de 10 horas"]
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "Que jogos de sobrevivência você já jogou?",
+        "ajuda": "Conte também o que você gosta e o que não gosta neles."
+      },
+      {
+        "tipo": "longo",
+        "pergunta": "Conte um erro que você achou em algum jogo",
+        "ajuda": "O que você fez, o que esperava e o que aconteceu. É assim que a equipe precisa receber."
+      },
+      {
+        "tipo": "lista",
+        "pergunta": "Você guarda segredo sobre os testes?",
+        "ajuda": "Nada das versões de teste pode ser mostrado sem a equipe liberar.",
+        "opcoes": ["Sim, combinado", "Não posso prometer"]
+      }
     ],
     "soApoiadores": "As vagas de teste são para quem apoia o projeto. Clique em **Quero apoiar o projeto** e conte como quer ajudar; a equipe conversa com você.",
     "jaTesta": "Você já é testador. Acompanhe os avisos nos canais de teste.",
     "enviado": "Pedido enviado! A equipe vai ler com calma. A resposta chega no seu privado.",
     "aprovado": "Boa notícia: seu pedido para testar o UNMAPPED foi aprovado! Os canais de teste já apareceram para você no servidor.",
     "recusado": "Seu pedido para testar o UNMAPPED não foi aceito desta vez. Você pode pedir de novo em {dias}."
-  }
+  },
+  "idioma": {
+    "ler": "Ler em português",
+    "chamada": "🇧🇷 Bem-vindo! Clique na bandeira para começar.",
+    "sair": "Sair do chat em português",
+    "falta": "Idioma escolhido: **português**. Falta um passo: leia e aceite as regras.",
+    "pronto": "Idioma escolhido: **português**. Seu chat é {chat}.",
+    "saiu": "Pronto, você saiu do chat em português.",
+    "unico": "Este é o seu único idioma. Escolha outro antes de sair deste.",
+    "verRegras": "Ler as regras",
+    "pergunta": "Em qual idioma você quer conversar?",
+    "nomes": {
+      "pt": "português",
+      "en": "inglês",
+      "es": "espanhol"
+    }
+  },
+  "tempo": {
+    "dia": ["dia", "dias"],
+    "hora": ["hora", "horas"],
+    "minuto": ["minuto", "minutos"]
+  },
+  "respostas": {
+    "erroPermissao": "O Discord não me deixou fazer isso: falta permissão. A equipe pode conferir com `/configurar ver`.",
+    "erroGeral": "Algo deu errado aqui. Tente de novo; se continuar, avise a equipe.",
+    "cargoSumiu": "Esse cargo não existe mais. Avise a equipe.",
+    "cargoNegado": "Não posso entregar esse cargo agora. Avise a equipe.",
+    "cargoFora": "Esse cargo não está mais disponível.",
+    "cargoDado": "Pronto, você agora tem o cargo {cargo}.",
+    "cargoTirado": "Tirei o cargo {cargo}.",
+    "regrasObrigado": "Obrigado! Bom jogo.",
+    "regrasJa": "Você já aceitou as regras.",
+    "regrasAceitas": "Regras aceitas. O servidor está liberado para você.",
+    "chegou": "👋 {pessoa} chegou ao servidor. Agora somos {total}.",
+    "seuChat": "Seu chat é {chat}.",
+    "soEquipe": "Só a equipe pode fazer isso.",
+    "naoTicket": "Este canal não é um ticket.",
+    "ticketLimite": "Você já tem um ticket aberto: {tickets}",
+    "ticketCriando": "está sendo criado agora",
+    "ticketMuitos": "Há tickets demais abertos agora. Tente de novo mais tarde ou avise a equipe.",
+    "ticketAberto": "Ticket aberto: {canal}",
+    "ticketJaFechado": "Este ticket já foi fechado.",
+    "ticketAssumido": "{equipe} vai cuidar deste ticket.",
+    "ticketFechado": "Ticket fechado",
+    "ticketFechadoPor": "Fechado por {equipe}.",
+    "ticketReaberto": "{pessoa}, o ticket foi reaberto.",
+    "fechar": "Fechar",
+    "escolha": "Escolha uma opção",
+    "assunto": "Assunto",
+    "oQue": "O que aconteceu?",
+    "oQueAjuda": "Não escreva senhas. A equipe nunca pede a sua.",
+    "apoioComo": "Como você quer apoiar?",
+    "apoioConte": "Conte sobre você e a sua ideia",
+    "apoioConteAjuda": "Não escreva senhas nem dados de cartão.",
+    "apoioLink": "Link do seu trabalho ou canal, se tiver",
+    "apoioAssunto": "Apoio ao projeto: {area}",
+    "testeFechado": "Os pedidos de teste ainda não estão abertos. A equipe abre com `/montar`.",
+    "testePendente": "Seu pedido já está com a equipe. A resposta chega no seu privado.",
+    "testeEspere": "Seu último pedido não foi aceito. Você pode pedir de novo em {data}.",
+    "motivo": "**Motivo:** {motivo}",
+    "traducaoLigada": "Tradução automática ligada: a equipe lê e responde na língua dela, e você lê na sua. Quem traduz é o DeepL; não mande senhas nem documentos.",
+    "traducaoDesligar": "Desligar tradução",
+    "traducaoDesligada": "Tradução desligada neste ticket.",
+    "traducaoFalhou": "Tradução indisponível agora.",
+    "dmAviso": "Você recebeu um aviso no servidor **{servidor}**.\nMotivo: {motivo}{soma}",
+    "dmAvisoSoma": "Por somar {avisos} avisos, você ficará sem falar por {tempo}.",
+    "dmSilenciado": "Você ficará sem falar por {tempo} no servidor **{servidor}**.\nMotivo: {motivo}",
+    "dmExpulso": "Você foi expulso do servidor **{servidor}**.\nMotivo: {motivo}",
+    "dmBanido": "Você foi banido do servidor **{servidor}**.\nMotivo: {motivo}",
+    "filtroNovato": "Sua mensagem em **{servidor}** foi apagada porque quem acabou de entrar ainda não pode mandar links. É uma proteção contra golpes; tente de novo mais tarde.",
+    "filtroApagada": "Sua mensagem em **{servidor}** foi apagada.\nMotivo: {motivo}.",
+    "filtroSilenciado": "Você ficará sem falar por {tempo}.",
+    "traducao": "Tradução automática",
+    "traducaoDe": "Tradução automática do {idioma}",
+    "traducaoLigar": "Ligar tradução"
+  },
+  "motivos": {}
 }
