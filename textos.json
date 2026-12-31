@@ -4,6 +4,20 @@
     "texto": "{pessoa}, bem-vindo ao servidor oficial do **UNMAPPED**. {regras}\n\nConheça o jogo em https://playunmapped.com",
     "rodape": "Agora somos {total}"
   },
+  "inicio": {
+    "titulo": "Bem-vindo ao UNMAPPED",
+    "texto": "Este é o servidor oficial do jogo de sobrevivência em primeira pessoa, em mundo aberto, que está em desenvolvimento.",
+    "itens": [
+      "📜 Leia {regras} e clique em **Li e aceito** para liberar o chat.",
+      "🔔 Escolha seus avisos em {cargos}.",
+      "📢 As notícias saem em {novidades}, e o dia a dia do jogo em {bastidores}.",
+      "💡 Tem uma ideia? Publique em {sugestoes}.",
+      "🐞 Encontrou um erro? Conte em {bugs}.",
+      "🤝 Quer falar com a equipe ou apoiar o projeto? Vá em {suporte}."
+    ],
+    "botao": "Site oficial",
+    "endereco": "https://playunmapped.com"
+  },
   "regras": {
     "titulo": "Regras do servidor",
     "itens": [
@@ -23,8 +37,14 @@
   },
   "tickets": {
     "titulo": "Falar com a equipe",
-    "texto": "Problema na conta, denúncia ou assunto que não cabe em canal aberto? Abra um ticket. Só você e a equipe veem a conversa.",
+    "texto": "Problema na conta, denúncia ou assunto que não cabe em canal aberto? Abra um ticket. Só você e a equipe veem a conversa.\n\n**Quer apoiar o projeto?** Arte, som, programação, divulgação ou outra ideia: clique em Quero apoiar o projeto e conte para a gente.",
     "botao": "Abrir ticket",
     "aberto": "{pessoa}, a equipe foi avisada e responde por aqui. Se tiver print ou vídeo, pode mandar."
+  },
+  "apoio": {
+    "titulo": "Apoiar o UNMAPPED",
+    "botao": "Quero apoiar o projeto",
+    "opcoes": ["Arte e modelos 3D", "Programação", "Som e música", "Vídeos e divulgação", "Testar o jogo", "Tradução", "Apoio financeiro", "Outra ideia"],
+    "aberto": "{pessoa}, obrigado por querer apoiar o UNMAPPED! A equipe foi avisada e responde por aqui. Se tiver exemplos do seu trabalho, pode mandar."
   }
 }

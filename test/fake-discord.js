@@ -71,6 +71,7 @@ export class FakeDiscord {
   dispatch(t, d) { this.socket.send(JSON.stringify({ op: 0, s: ++this.sequence, t, d })); }
 
   answer({ method, path, body, query }) {
+    if (path.startsWith('/arquivos/')) return { body: 'dados' };
     if (path === '/gateway/bot') return { body: { url: `ws://127.0.0.1:${this.port}`, shards: 1, session_start_limit: { total: 1000, remaining: 1000, reset_after: 0, max_concurrency: 1 } } };
     if (path === '/users/@me/channels') return { body: { id: newId(), type: 1, recipients: [this.members.get(body.recipient_id)?.user ?? { id: body.recipient_id, username: 'x', discriminator: '0' }] } };
     let match;
@@ -126,6 +127,8 @@ export class FakeDiscord {
     if (keep) this.messages.set(channelId, [...(this.messages.get(channelId) ?? []), made]);
     return made;
   }
+  /** A file that somebody sent, served from here. */
+  file(filename, content_type, size = 5) { return { id: newId(), filename, content_type, size, url: `http://127.0.0.1:${this.port}/arquivos/${filename}`, proxy_url: '' }; }
   /** Somebody writes. */
   write(member, content, { channel = this.channels.general, ...more } = {}) {
     const made = { ...this.message(channel.id, member.user.id, content), ...more }, { user, ...rest } = member;
@@ -142,18 +145,19 @@ export class FakeDiscord {
     return { said: mine.map((request) => request.body?.data?.content ?? request.body?.content ?? '').filter(Boolean).join('\n'), answers: mine, requests: this.requests.slice(first) };
   }
   command(member, name, options = [], where) {
-    const users = {}, members = {}, roles = {}, channels = {}, kinds = { user: 6, channel: 7, role: 8, string: 3, integer: 4, boolean: 5 };
+    const users = {}, members = {}, roles = {}, channels = {}, attachments = {}, kinds = { attachment: 11, user: 6, channel: 7, role: 8, string: 3, integer: 4, boolean: 5 };
     const convert = ([key, kind, value]) => {
       if (kind === 'sub') return { name: key, type: 1, options: value.map(convert) };
       if (kind === 'user') { users[value.user.id] = value.user; if (this.members.has(value.user.id)) { const { user, ...rest } = value; members[value.user.id] = { ...rest, permissions: this.permissionsOf(value) }; } }
+      if (kind === 'attachment') attachments[value.id] = value;
       if (kind === 'role') roles[value.id] = value;
       if (kind === 'channel') channels[value.id] = { ...value, permissions: '0' };
       return { name: key, type: kinds[kind], value: value.user?.id ?? value.id ?? value };
     };
-    return this.interact(member, 2, { id: newId(), name, type: 1, options: options.map(convert), resolved: { users, members, roles, channels } }, where);
+    return this.interact(member, 2, { id: newId(), name, type: 1, options: options.map(convert), resolved: { users, members, roles, channels, attachments } }, where);
   }
   click(member, customId, where = {}) { const channel = where.channel ?? this.channels.general; return this.interact(member, 3, { custom_id: customId, component_type: 2 }, { message: this.message(channel.id, this.botId, '', {}, false), ...where }); }
-  submit(member, customId, fields, where) { return this.interact(member, 5, { custom_id: customId, components: Object.entries(fields).map(([key, value], index) => ({ type: 18, id: index * 2 + 1, component: { type: 4, id: index * 2 + 2, custom_id: key, value } })) }, where); }
+  submit(member, customId, fields, where) { return this.interact(member, 5, { custom_id: customId, components: Object.entries(fields).map(([key, value], index) => ({ type: 18, id: index * 2 + 1, component: { id: index * 2 + 2, custom_id: key, ...(Array.isArray(value) ? { type: 3, values: value } : value?.url ? { type: 19, values: [value.id] } : value === null ? { type: 19, values: [] } : { type: 4, value }) } })), resolved: { attachments: Object.fromEntries(Object.values(fields).filter((value) => value?.url).map((value) => [value.id, value])) } }, where); }
 
   /** Waits until the bot asks for nothing more. */
   async quiet(silence = 60) {

@@ -19,7 +19,7 @@ const overwrite = (channel, id) => channel.permission_overwrites.find((entry) =>
 
 test('registra os comandos no servidor', () => {
   const [request] = world.did('PUT', /\/commands$/);
-  assert.match(request.path, new RegExp(`/guilds/${world.guildId}/commands`)); assert.equal(request.body.length, 13);
+  assert.match(request.path, new RegExp(`/guilds/${world.guildId}/commands`)); assert.equal(request.body.length, 15);
 });
 
 test('configurar: guarda canais e cargos e recusa o que é perigoso', async () => {
@@ -107,6 +107,17 @@ test('ticket: privado, um por pessoa, conversa guardada, e só a equipe apaga', 
   assert.equal(world.did('DELETE', new RegExp(`/channels/${channel.id}$`)).length, 0);
   await world.click(helper, 'ticket:close:1', { channel }); await world.click(helper, 'ticket:erase:1', { channel }); assert.equal(world.did('DELETE', new RegExp(`/channels/${channel.id}$`)).length, 1);
   assert.equal((await world.click(person, 'ticket:open')).answers[0].body.type, 9, 'pode abrir outro');
+});
+
+test('apoiar o projeto: botão próprio, com as suas perguntas e o seu canal', async () => {
+  await world.command(owner, 'painel', [['tipo', 'string', 'tickets']]);
+  assert.deepEqual(world.sent(channels.general).at(-1).components[0].components.map((entry) => entry.custom_id), ['ticket:open', 'ticket:support']);
+  const person = world.person('hugo'), form = (await world.click(person, 'ticket:support')).answers[0].body; assert.equal(form.type, 9); assert.equal(form.data.custom_id, 'ticket:offer');
+  const [area] = form.data.components[0].component.options, first = world.requests.length;
+  assert.match((await world.submit(person, 'ticket:offer', { area: [area.value], details: 'Modelo armas no Blender', link: 'https://exemplo.com/obra' })).said, /Ticket aberto/);
+  const made = world.requests.slice(first).find(({ method, path }) => method === 'POST' && path.endsWith('/channels')).body; assert.match(made.name, /^apoio-\d{4}$/); assert.ok(BigInt(overwrite(made, world.guildId).deny) & P.ViewChannel);
+  const [hello] = world.sent({ id: store.openTickets(person.user.id)[0].channelId }); assert.match(hello.content, /obrigado por querer apoiar/); assert.equal(hello.embeds[0].title, `Apoio ao projeto: ${area.value}`); assert.match(hello.embeds[0].description, /armas no Blender[\s\S]*exemplo\.com\/obra/); assert.deepEqual(hello.allowed_mentions.roles, [roles.staff.id]);
+  assert.match((await world.click(person, 'ticket:support')).said, /já tem um ticket aberto/);
 });
 
 test('ticket: se o Discord recusar o canal, a pessoa é avisada e pode tentar de novo', async () => {

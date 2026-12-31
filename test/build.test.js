@@ -91,7 +91,8 @@ test('montar: cria o que falta e cada grupo vê e escreve só onde deve', async 
   assert.equal(store.get('entry_role'), roleId('Sobrevivente')); assert.equal(store.get('staff_role'), roleId('Equipe'));
   assert.deepEqual(store.selfRoles().map((entry) => entry.roleId).sort(), [roleId('Avisos de novidades'), roleId('Quero testar')].sort());
   for (const name of ['Sobrevivente', 'Testador', 'Avisos de novidades', 'Quero testar']) assert.equal(BigInt(Object.values(world.roles).find((entry) => entry.name === name).permissions), 0n, name);
-  for (const [name, id] of [['regras', 'role:rules'], ['cargos', `role:toggle:${roleId('Avisos de novidades')}`], ['suporte', 'ticket:open']]) assert.ok(JSON.stringify(world.sent(world.channels[name])).includes(id), name);
+  const [welcome] = world.sent(world.channels['boas-vindas']); assert.match(welcome.embeds[0].title, /Bem-vindo/); for (const name of ['regras', 'cargos', 'novidades', 'bastidores', 'sugestões', 'bugs', 'suporte']) assert.ok(welcome.embeds[0].description.includes(`<#${by(name)}>`), name); assert.doesNotMatch(welcome.embeds[0].description, /\{/);
+  for (const [name, id] of [['regras', 'role:rules'], ['cargos', `role:toggle:${roleId('Avisos de novidades')}`], ['suporte', 'ticket:open'], ['suporte', 'ticket:support']]) assert.ok(JSON.stringify(world.sent(world.channels[name])).includes(id), name);
   for (const name of ['registro', 'Tickets', 'Equipe']) {
     const made = world.requests.filter(({ method, path }) => method === 'POST' && path.endsWith('/channels')).find(({ body }) => body.name === name);
     assert.ok(BigInt(made.body.permission_overwrites.find((entry) => entry.id === world.guildId).deny) & P.ViewChannel, `${name} nasce fechado`);
@@ -108,7 +109,7 @@ test('sem o Administrador, o bot continua com acesso a tudo e não há o que cor
 test('usar de novo não duplica nem muda nada', async () => {
   const first = world.requests.length, result = await build(); assert.match(shown(result).embeds[0].title, /Servidor montado/);
   const again = world.requests.slice(first).filter(({ method, path }) => method !== 'GET' && !/interactions|webhooks/.test(path)).filter(({ path }) => !path.startsWith(`/channels/${world.channels.registro.id}/messages`));
-  assert.ok(again.every(({ method, path }) => method === 'PATCH' && path.includes('/messages/')), JSON.stringify(again.map(({ method, path }) => `${method} ${path}`))); assert.equal(again.length, 3); checkRights();
+  assert.ok(again.every(({ method, path }) => method === 'PATCH' && path.includes('/messages/')), JSON.stringify(again.map(({ method, path }) => `${method} ${path}`))); assert.equal(again.length, 4); checkRights();
 });
 
 test('desfazer devolve as permissões de antes', async () => {

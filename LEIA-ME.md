@@ -41,7 +41,7 @@ O jeito rápido é um comando só, `/montar`, que só administradores usam:
 
 1. Em **Configurações do servidor > Cargos > cargo do bot > Permissões**, ligue **Administrador** e salve. Sem isso o bot não entra nos canais com cadeado.
 2. Digite `/montar`. Ele mostra os cargos, os canais e quem vai ver e escrever em cada um. Nada muda até você clicar em **Montar**.
-3. Desligue o **Administrador** do bot e dê os cargos **Equipe** e **Testador** a quem for o caso.
+3. Nas permissões do cargo do bot, desligue **Administrador** e ligue **Mencionar @everyone, @here e todos os cargos** (sem ela, a equipe não recebe o aviso de ticket novo). Depois dê os cargos **Equipe** e **Testador** a quem for o caso.
 
 Ele aproveita os cargos e canais que já existem e não apaga nada. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
 
@@ -50,8 +50,15 @@ Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê
 1. `/configurar canais`: escolha boas-vindas, regras, registro (um canal só da equipe), o fórum de sugestões que já existe e a categoria dos tickets.
 2. `/configurar cargos`: o cargo da equipe que atende os tickets e, se quiser, o cargo que a pessoa ganha ao aceitar as regras.
 3. `/configurar cargo-adicionar`: uma vez para cada cargo que as pessoas podem escolher.
-4. `/painel`: publique os painéis de regras, cargos e tickets.
+4. `/painel`: publique as boas-vindas, as regras, os cargos e os tickets.
 5. `/configurar ver`: mostra o que falta e o que está errado.
+
+## Falar pelo bot
+
+Só para quem pode gerenciar o servidor. Ninguém vê quem usou, mas o canal de registro guarda o nome e o endereço da mensagem.
+
+- `/say mensagem:` envia o texto. Para pular linha, escreva `\n`. Se quiser: `canal`, `arquivo`.
+- `/say2` abre um formulário com título, texto em várias linhas, imagem ou vídeo, cor e rodapé. Se quiser: `canal`, e `marcar` para avisar um cargo.
 
 ## Comandos da equipe
 
@@ -71,7 +78,7 @@ Apaga e avisa: convite para outro servidor, `@everyone` com link, mais de 5 marc
 
 ## Mudar textos e limites
 
-- `textos.json`: tudo o que aparece nos painéis e nas boas-vindas, inclusive as regras.
+- `textos.json`: tudo o que aparece nos painéis e nas boas-vindas, inclusive as regras e as opções de "Quero apoiar o projeto".
 - `config.json`: cor, limites do filtro, palavras proibidas, punições.
 
 Mude aqui no GitHub: abra o arquivo, clique no lápis e salve em **Commit changes**; o bot se atualiza sozinho. Não mude pela aba **Files** da hospedagem, porque a próxima atualização desfaz. No PC, feche a janela do bot e abra `ligar.cmd` de novo. Painéis já publicados só mudam com `/painel` ou `/montar` de novo; no mesmo canal, o painel que já existe é trocado.

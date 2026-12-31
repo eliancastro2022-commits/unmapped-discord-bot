@@ -1,15 +1,15 @@
-import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, escapeMarkdown, LabelBuilder, ModalBuilder, OverwriteType, PermissionFlagsBits as P, TextInputBuilder, TextInputStyle } from 'discord.js';
+import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, escapeMarkdown, LabelBuilder, ModalBuilder, OverwriteType, PermissionFlagsBits as P, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { card, isStaff, quiet, record, Refusal } from '../common.js';
 import { config, fill, texts } from '../settings.js';
 
 const MAX_IN_TRANSCRIPT = 2000;
 const button = (action, id, label, style) => new ButtonBuilder().setCustomId(`ticket:${action}:${id}`).setLabel(label).setStyle(style);
 const row = (...items) => new ActionRowBuilder().addComponents(...items);
-export const ticketName = (id) => `ticket-${String(id).padStart(4, '0')}`;
+export const ticketName = (id, prefix = 'ticket') => `${prefix}-${String(id).padStart(4, '0')}`;
 
 export const ticketsPanel = () => ({
   embeds: [card(texts.tickets.titulo, texts.tickets.texto)],
-  components: [row(new ButtonBuilder().setCustomId('ticket:open').setLabel(texts.tickets.botao).setStyle(ButtonStyle.Primary))],
+  components: [row(new ButtonBuilder().setCustomId('ticket:open').setLabel(texts.tickets.botao).setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket:support').setLabel(texts.apoio.botao).setStyle(ButtonStyle.Success))],
 });
 
 /** Refuses who already has enough open tickets. One whose channel was deleted by hand does not count. */
@@ -31,10 +31,27 @@ async function ask(app, interaction) {
     new LabelBuilder().setLabel('O que aconteceu?').setDescription('Não escreva senhas. A equipe nunca pede a sua.').setTextInputComponent(details)));
 }
 
-async function create(app, interaction) {
+async function askSupport(app, interaction) {
+  checkRoom(app, interaction.user.id);
+  const area = new StringSelectMenuBuilder().setCustomId('area').setPlaceholder('Escolha uma opção').setRequired(true).addOptions(texts.apoio.opcoes.map((label) => ({ label, value: label })));
+  const details = new TextInputBuilder().setCustomId('details').setStyle(TextInputStyle.Paragraph).setMinLength(10).setMaxLength(1500).setRequired(true);
+  const link = new TextInputBuilder().setCustomId('link').setStyle(TextInputStyle.Short).setMaxLength(300).setRequired(false);
+  await interaction.showModal(new ModalBuilder().setCustomId('ticket:offer').setTitle(texts.apoio.titulo).addLabelComponents(
+    new LabelBuilder().setLabel('Como você quer apoiar?').setStringSelectMenuComponent(area),
+    new LabelBuilder().setLabel('Conte sobre você e a sua ideia').setDescription('Não escreva senhas nem dados de cartão.').setTextInputComponent(details),
+    new LabelBuilder().setLabel('Link do seu trabalho ou canal, se tiver').setTextInputComponent(link)));
+}
+
+const create = (app, interaction) => open(app, interaction, { subject: interaction.fields.getTextInputValue('subject'), details: interaction.fields.getTextInputValue('details'), hello: texts.tickets.aberto });
+
+function createSupport(app, interaction) {
+  const [area] = interaction.fields.getStringSelectValues('area'), link = interaction.fields.getTextInputValue('link').trim();
+  return open(app, interaction, { subject: `Apoio ao projeto: ${area}`, details: `${interaction.fields.getTextInputValue('details')}${link ? `\n\n**Link:** ${link}` : ''}`, hello: texts.apoio.aberto, prefix: 'apoio' });
+}
+
+async function open(app, interaction, { subject, details, hello, prefix = 'ticket' }) {
   const { guild, store } = app, { user } = interaction;
   checkRoom(app, user.id);
-  const subject = interaction.fields.getTextInputValue('subject'), details = interaction.fields.getTextInputValue('details');
   // Written down before the first wait: a second click finds it and is refused.
   const id = store.addTicket(user.id, subject);
   let channel;
@@ -43,7 +60,7 @@ async function create(app, interaction) {
     const staff = store.get('staff_role');
     const inside = [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks];
     channel = await guild.channels.create({
-      name: ticketName(id), type: ChannelType.GuildText, parent: store.get('ticket_category'), topic: `${user.username} | ${subject}`, reason: `Ticket de ${user.username}`,
+      name: ticketName(id, prefix), type: ChannelType.GuildText, parent: store.get('ticket_category'), topic: `${user.username} | ${subject}`, reason: `Ticket de ${user.username}`,
       permissionOverwrites: [
         { id: guild.id, type: OverwriteType.Role, deny: [P.ViewChannel] },
         { id: user.id, type: OverwriteType.Member, allow: inside },
@@ -53,7 +70,7 @@ async function create(app, interaction) {
     });
     store.setTicketChannel(id, channel.id);
     await channel.send({
-      content: `${fill(texts.tickets.aberto, { pessoa: `${user}` })}${staff ? ` <@&${staff}>` : ''}`,
+      content: `${fill(hello, { pessoa: `${user}` })}${staff ? ` <@&${staff}>` : ''}`,
       embeds: [card(subject, details)], components: [row(button('claim', id, 'Assumir (equipe)', ButtonStyle.Primary), button('close', id, 'Fechar', ButtonStyle.Secondary))],
       allowedMentions: { users: [user.id], roles: staff ? [staff] : [] },
     });
@@ -144,5 +161,5 @@ export function onChannelDelete(app, channel) {
   if (ticket) app.store.closeTicket(ticket.id);
 }
 
-export const buttons = { 'ticket:open': ask, 'ticket:claim': claim, 'ticket:close': close, 'ticket:reopen': reopen, 'ticket:delete': askDelete, 'ticket:erase': erase };
-export const modals = { 'ticket:new': create };
+export const buttons = { 'ticket:open': ask, 'ticket:support': askSupport, 'ticket:claim': claim, 'ticket:close': close, 'ticket:reopen': reopen, 'ticket:delete': askDelete, 'ticket:erase': erase };
+export const modals = { 'ticket:new': create, 'ticket:offer': createSupport };

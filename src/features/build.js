@@ -1,5 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType as T, OverwriteType, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 import { card, NEEDED, quiet, record, Refusal, roleProblem } from '../common.js';
+import { fill, texts } from '../settings.js';
 import { rolesPanel, rulesPanel } from './roles.js';
 import { ticketsPanel } from './tickets.js';
 
@@ -58,6 +59,14 @@ function findChannel(app, { name, types, keep }) {
   return kept && types.includes(kept.type) ? kept : cache.find((channel) => types.includes(channel.type) && plain(channel.name) === plain(name));
 }
 
+/** What stays in the welcome channel. A line about a channel that does not exist is left out. */
+export function welcomePanel(app) {
+  const { titulo, texto, itens, botao, endereco } = texts.inicio;
+  const places = Object.fromEntries(LAYOUT.map((spec) => [plain(spec.name), findChannel(app, spec)]).filter(([, channel]) => channel).map(([name, channel]) => [name, `${channel}`]));
+  const lines = itens.map((item) => fill(item, places)).filter((line) => !/\{\w+\}/.test(line));
+  return { embeds: [card(titulo, [texto, ...lines].join('\n\n'))], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel(botao).setStyle(ButtonStyle.Link).setURL(endereco))] };
+}
+
 function findRole(app, { key, keep, known }, chat) {
   const { cache } = app.guild.roles, kept = keep && cache.get(app.store.get(keep));
   if (kept) return kept;
@@ -72,14 +81,14 @@ function findRole(app, { key, keep, known }, chat) {
 function look(app) {
   const me = app.guild.members.me, channels = LAYOUT.map((spec) => ({ spec, channel: findChannel(app, spec) }));
   const chat = channels.find(({ spec }) => spec.name === 'chat').channel, roles = ROLES.map((spec) => ({ spec, role: findRole(app, spec, chat) }));
-  const problems = [], missing = Object.entries(NEEDED).filter(([flag]) => !me.permissions.has(P[flag])).map(([, name]) => name);
+  const problems = [], missing = Object.entries(NEEDED).filter(([flag]) => flag !== 'MentionEveryone' && !me.permissions.has(P[flag])).map(([, name]) => name);
   if (missing.length) problems.push(`Faltam permissões no meu cargo: ${missing.join(', ')}.`);
   for (const { spec, role } of roles) {
     const problem = role && spec.given && roleProblem(role, me);
     if (problem) problems.push(`Não posso entregar o cargo ${role}: ${problem}.`);
   }
   const closed = channels.filter(({ channel }) => channel && !channel.permissionsFor(me).has([P.ViewChannel, P.ManageRoles, ...(VOICE.includes(channel.type) ? [P.Connect] : [])])).map(({ channel }) => channel.name);
-  if (closed.length) problems.push(`Não tenho acesso a: ${closed.join(', ')}. Em **Configurações do servidor > Cargos > ${me.roles.botRole?.name ?? me.displayName} > Permissões**, ligue **Administrador**, salve e use \`/montar\` de novo. Depois de montar, desligue: eu não preciso mais dele.`);
+  if (closed.length) problems.push(`Não tenho acesso a: ${closed.join(', ')}. Em **Configurações do servidor > Cargos > ${me.roles.botRole?.name ?? me.displayName} > Permissões**, ligue **Administrador**, salve e use \`/montar\` de novo. Depois de montar, desligue: não preciso mais dele.`);
   return { channels, roles, problems };
 }
 
@@ -94,7 +103,7 @@ function describe({ channels, roles, problems }) {
     if (mode === 'staff') names.push('os tickets');
     if (names.length) lines.push(`${title}: ${names.join(', ')}`);
   }
-  lines.push('', '**Painéis com botões:** regras, cargos e suporte (tickets), cada um no seu canal.');
+  lines.push('', '**Mensagens fixas:** boas-vindas, regras, cargos e suporte (tickets e apoio ao projeto), cada uma no seu canal.');
   const absent = channels.filter(({ spec, channel }) => !channel && !spec.create).map(({ spec }) => spec.name);
   if (absent.length) lines.push('', `Não achei e vou pular: ${absent.join(', ')}.`);
   if (problems.length) lines.push('', '**Antes de continuar**', ...problems.map((problem) => `⚠️ ${problem}`));
@@ -176,12 +185,14 @@ async function apply(app, interaction) {
       if (spec.keep) store.set(spec.keep, place.id);
       await attempt(`permissões de ${place.name}`, () => adjust(app, place, spec.mode, ids));
     }
-    for (const [name, key, content] of [['regras', 'rules_panel', rulesPanel()], ['cargos', 'roles_panel', rolesPanel(store)], ['suporte', 'tickets_panel', ticketsPanel()]]) {
+    for (const [name, key, content] of [['boas-vindas', 'welcome_panel', welcomePanel(app)], ['regras', 'rules_panel', rulesPanel()], ['cargos', 'roles_panel', rolesPanel(store)], ['suporte', 'tickets_panel', ticketsPanel()]]) {
       if (at[name]) await attempt(`painel de ${name}`, () => publish(app, key, at[name], content));
     }
 
     const admin = guild.members.me.permissions.has(P.Administrator);
-    const next = failed.length ? ['Depois que tudo terminar, desligue o **Administrador**.'] : [`Dê o cargo <@&${ids.staff}> a quem modera e <@&${ids.tester}> a quem vai testar.`, ...(admin ? ['Desligue o **Administrador** do meu cargo: não preciso mais dele.'] : []), 'Confira com `/configurar ver`. Se algo ficou estranho, `/montar acao:Desfazer` devolve as permissões de antes.'];
+    const notifies = guild.members.me.roles.cache.some((role) => role.permissions.has(P.MentionEveryone, false));
+    const change = [...(admin ? ['desligue **Administrador**, que não preciso mais'] : []), ...(notifies ? [] : ['ligue **Mencionar @everyone, @here e todos os cargos**, senão a equipe não recebe o aviso de ticket novo'])];
+    const next = failed.length ? ['Depois que tudo terminar, desligue o **Administrador**.'] : [`Dê o cargo <@&${ids.staff}> a quem modera e <@&${ids.tester}> a quem vai testar.`, ...(change.length ? [`Nas permissões do meu cargo: ${change.join('; ')}.`] : []), 'Confira com `/configurar ver`. Se algo ficou estranho, `/montar acao:Desfazer` devolve as permissões de antes.'];
     const text = `${failed.length ? `⚠️ O Discord não me deixou fazer: ${failed.join(', ')}. O resto está pronto. Ligue o **Administrador** no meu cargo e use \`/montar\` de novo: só faço o que falta.` : 'Cargos, canais, permissões e painéis prontos.'}\n\n**Agora**\n${next.map((line, index) => `${index + 1}. ${line}`).join('\n')}`;
     await interaction.editReply({ embeds: [card(failed.length ? 'Quase pronto' : 'Servidor montado', text)] });
     await record(app, card('Servidor montado', `Por ${interaction.user}, com \`/montar\`.${failed.length ? ` Faltou: ${failed.join(', ')}.` : ''}`));

@@ -14,7 +14,7 @@ export const minutesText = (minutes) => minutes % 1440 === 0 ? plural(minutes / 
 export const NEEDED = {
   ViewChannel: 'Ver canais', SendMessages: 'Enviar mensagens', SendMessagesInThreads: 'Enviar mensagens em tópicos', EmbedLinks: 'Inserir links', AttachFiles: 'Anexar arquivos',
   ReadMessageHistory: 'Ver histórico de mensagens', AddReactions: 'Adicionar reações', ManageMessages: 'Gerenciar mensagens', ManageThreads: 'Gerenciar tópicos',
-  ManageChannels: 'Gerenciar canais', ManageRoles: 'Gerenciar cargos', KickMembers: 'Expulsar membros', BanMembers: 'Banir membros', ModerateMembers: 'Colocar membros de castigo',
+  ManageChannels: 'Gerenciar canais', ManageRoles: 'Gerenciar cargos', KickMembers: 'Expulsar membros', BanMembers: 'Banir membros', ModerateMembers: 'Colocar membros de castigo', MentionEveryone: 'Mencionar @everyone, @here e todos os cargos',
 };
 
 const POWER = [P.Administrator, P.ManageGuild, P.ManageRoles, P.ManageChannels, P.ManageWebhooks, P.ManageMessages, P.ManageThreads, P.KickMembers, P.BanMembers, P.ModerateMembers, P.MentionEveryone, P.ManageNicknames, P.ManageEvents, P.ManageGuildExpressions, P.ViewAuditLog];
