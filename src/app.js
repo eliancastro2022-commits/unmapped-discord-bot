@@ -2,15 +2,16 @@ import { quiet, Refusal } from './common.js';
 import * as build from './features/build.js';
 import * as moderation from './features/moderation.js';
 import * as roles from './features/roles.js';
+import * as names from './features/names.js';
 import * as say from './features/say.js';
 import * as setup from './features/setup.js';
 import * as suggestions from './features/suggestions.js';
 import * as testers from './features/testers.js';
 import * as tickets from './features/tickets.js';
 
-export const commands = [...build.commands, ...setup.commands, ...say.commands, ...moderation.commands, ...suggestions.commands];
+export const commands = [...build.commands, ...names.commands, ...setup.commands, ...say.commands, ...moderation.commands, ...suggestions.commands];
 const byName = new Map(commands.map((command) => [command.data.name, command]));
-const buttons = { ...build.buttons, ...roles.buttons, ...testers.buttons, ...tickets.buttons };
+const buttons = { ...build.buttons, ...names.buttons, ...roles.buttons, ...testers.buttons, ...tickets.buttons };
 const modals = { ...say.modals, ...testers.modals, ...tickets.modals };
 
 /** "area:action:argument" -> what to do and with what. */

@@ -45,6 +45,8 @@ O jeito rápido é um comando só, `/montar`, que só administradores usam:
 
 Ele aproveita os cargos e canais que já existem e não apaga nada. Usar de novo só faz o que falta. `/montar acao:Desfazer` devolve as permissões que os canais tinham antes. Os canais e quem entra em cada um estão no começo de `src/features/build.js`.
 
+Depois do `/montar`, `/emojis` põe um emoji no nome de cada canal e categoria. Também mostra o antes e o depois, e `/emojis acao:Desfazer` traz os nomes antigos. Os nomes ficam em `textos.json`, em `nomes`: troque o emoji lá e use o comando de novo. O bot reconhece o canal pelas letras do nome, com ou sem emoji.
+
 Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê estes comandos.
 
 1. `/configurar canais`: escolha boas-vindas, regras, registro e pedidos de teste (dois canais só da equipe), o fórum de sugestões que já existe e a categoria dos tickets.

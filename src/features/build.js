@@ -57,7 +57,7 @@ const LAYOUT = [
 ];
 
 /** "📌 INÍCIO" and "inicio" are the same name. */
-const plain = (name) => name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const plain = (name) => name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function findChannel(app, { name, types, keep }) {
   const { cache } = app.guild.channels, kept = keep && cache.get(app.store.get(keep));
@@ -148,13 +148,13 @@ export async function publish(app, key, channel, content) {
   app.store.set(key, `${channel.id}/${message.id}`);
 }
 
-function onlyAdmin(interaction) {
+export function onlyAdmin(interaction) {
   if (!interaction.memberPermissions?.has(P.Administrator)) throw new Refusal('Só quem é administrador do servidor pode usar este comando.');
 }
 let busy = false;
 /** One at a time: two of them would create everything twice. */
-async function alone(run) {
-  if (busy) throw new Refusal('Já estou montando. Espere terminar.');
+export async function alone(run) {
+  if (busy) throw new Refusal('Já estou mexendo no servidor. Espere terminar.');
   busy = true; try { return await run(); } finally { busy = false; }
 }
 

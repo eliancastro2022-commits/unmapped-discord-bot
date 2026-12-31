@@ -1,4 +1,14 @@
 {
+  "nomes": {
+    "categorias": ["📌 INÍCIO", "🔨 DESENVOLVIMENTO", "🔥 COMUNIDADE", "🧪 TESTES", "🔒 EQUIPE", "📨 TICKETS"],
+    "canais": [
+      "👋・boas-vindas", "📜・regras", "📢・novidades", "🔔・cargos", "🎫・suporte",
+      "💡・sugestões", "🐞・bugs", "🎬・bastidores",
+      "💬・chat", "📸・prints-clips", "🎧・sala geral",
+      "📝・feedback", "🚨・avisos-de-teste", "🎮・sala-de-teste",
+      "📋・registro", "📥・pedidos-de-teste", "🤖・cmd"
+    ]
+  },
   "boasVindas": {
     "titulo": "Mais um sobrevivente chegou",
     "texto": "{pessoa}, bem-vindo ao servidor oficial do **UNMAPPED**. {regras}\n\nConheça o jogo em https://playunmapped.com",

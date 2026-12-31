@@ -44,7 +44,9 @@ export class FakeDiscord {
         const path = decodeURIComponent(request.url.split('?')[0].replace(/^\/api\/v\d+/, '')), found = { method: request.method, path, body, query: new URLSearchParams(request.url.split('?')[1]) };
         this.requests.push(found);
         const answer = this.refuse?.(found) ?? this.answer(found);
-        response.writeHead(answer.status ?? (answer.body === undefined ? 204 : 200), answer.body === undefined ? {} : { 'content-type': 'application/json' }).end(answer.body === undefined ? undefined : JSON.stringify(answer.body));
+        const send = () => response.writeHead(answer.status ?? (answer.body === undefined ? 204 : 200), answer.body === undefined ? {} : { 'content-type': 'application/json' }).end(answer.body === undefined ? undefined : JSON.stringify(answer.body));
+        // hold: Discord makes the bot wait.
+        if (answer.hold) setTimeout(send, answer.hold); else send();
       });
     });
     await new Promise((done) => this.http.listen(0, '127.0.0.1', done));
@@ -89,6 +91,10 @@ export class FakeDiscord {
     }
     if (this.strict && (match = /^\/channels\/(\d+)\/permissions\/(\d+)$/.exec(path)) && method === 'PUT') return this.overwrite(match[1], (list) => [...list.filter((entry) => entry.id !== match[2]), { allow: '0', deny: '0', ...body, id: match[2] }]) ?? {};
     if (this.strict && (match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH' && body.permission_overwrites) return this.overwrite(match[1], () => body.permission_overwrites) ?? { body: this.channelOf(match[1]) };
+    if (this.strict && (match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH' && body.name && this.channelOf(match[1])) {
+      const channel = this.channelOf(match[1]), needed = P.ViewChannel | P.ManageChannels | (channel.type === 2 ? P.Connect : 0n); if ((this.may(this.members.get(this.botId), channel) & needed) !== needed) return FORBIDDEN;
+      channel.name = body.name; this.dispatch('CHANNEL_UPDATE', channel); return { body: channel };
+    }
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'PATCH') return { body: { ...this.threads?.get(match[1]), ...body, id: match[1] } };
     if ((match = /^\/channels\/(\d+)$/.exec(path)) && method === 'DELETE') return { body: { id: match[1], type: 0, guild_id: this.guildId, name: 'x' } };
     if ((match = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method !== 'DELETE') { const id = match[1] === '@me' ? this.botId : match[1], member = this.members.get(id); return member ? { body: { ...member, ...body } } : { status: 404, body: { code: 10007, message: 'Unknown Member' } }; }

@@ -3,6 +3,8 @@ import { after, before, test } from 'node:test';
 import { PermissionFlagsBits as P } from 'discord.js';
 import { createBot } from '../src/bot.js';
 import { Store } from '../src/db.js';
+import { timing } from '../src/features/names.js';
+import { texts } from '../src/settings.js';
 import { FakeDiscord, newId } from './fake-discord.js';
 
 const bits = (...flags) => String(flags.reduce((all, flag) => all | flag, 0n));
@@ -132,4 +134,38 @@ test('um canal que o Discord recusa é avisado, e o resto fica pronto', async ()
   const result = await build(); world.refuse = null;
   assert.match(textOf(result), /não me deixou fazer: permissões de chat\./); assert.ok(rights(world.person('x')).sees.includes('regras'));
   const again = await build(); assert.match(shown(again).embeds[0].title, /Servidor montado/); checkRights();
+});
+
+// ---- /emojis, in the same server, already set up
+const real = () => Object.values(world.channels).filter((entry, index, all) => all.indexOf(entry) === index), named = () => real().map((entry) => entry.name).sort();
+const renames = (first = 0) => world.requests.slice(first).filter(({ method, path, body }) => method === 'PATCH' && /^\/channels\/\d+$/.test(path) && body.name);
+let plainNames;
+
+test('emojis: mostra o antes e o depois, só para administrador, e cancelar não muda nada', async () => {
+  for (const [name, parent] of [['cmd', 'Equipe'], ['parceiros', 'Comunidade']]) { const made = { ...structuredClone(world.channels[name === 'cmd' ? 'registro' : 'chat']), id: newId(), name, parent_id: world.channels[parent].id }; world.channels[name] = made; world.dispatch('CHANNEL_CREATE', made); }
+  await world.quiet(); plainNames = named();
+  assert.match((await world.command(world.person('xereta'), 'emojis')).said, /administrador/); assert.match((await world.click(world.person('xereta2'), 'names:apply')).said, /administrador/);
+  const result = await world.command(owner, 'emojis'), text = textOf(result); assert.match(text, /^\*\*📌 INÍCIO\*\* \(já está\)\nboas-vindas → 👋・boas-vindas/); assert.match(text, /\*\*Comunidade\*\* → \*\*🔥 COMUNIDADE\*\*\nchat → 💬・chat/); assert.match(text, /cmd → 🤖・cmd/); assert.match(text, /ficam como estão: parceiros\./);
+  assert.equal(text.match(/→/g).length, real().length - 2, 'menos o que já está pronto e o que não está na lista'); await world.click(owner, 'names:cancel'); assert.equal(renames().length, 0);
+});
+
+test('emojis: muda todos de uma vez, uma troca por canal, e o /montar continua reconhecendo', async () => {
+  const result = await finished(() => world.click(owner, 'names:apply')); assert.match(shown(result).embeds[0].title, /Nomes prontos/, textOf(result));
+  assert.deepEqual(named(), [...texts.nomes.categorias, ...texts.nomes.canais, 'parceiros'].sort()); assert.equal(renames().length, real().length - 2);
+  assert.match(textOf(await world.command(owner, 'emojis')), /já estão com emoji/);
+  const first = world.requests.length, again = await build(); assert.match(shown(again).embeds[0].title, /Servidor montado/); assert.equal(world.requests.slice(first).filter(({ method, path }) => method === 'POST' && path.endsWith('/channels')).length, 0, 'nada duplicado');
+});
+
+test('emojis, desfazer: voltam os nomes de antes, menos o que alguém mudou à mão', async () => {
+  world.channels.chat.name = 'papo'; world.dispatch('CHANNEL_UPDATE', world.channels.chat); await world.quiet();
+  assert.match((await finished(() => world.command(owner, 'emojis', [['acao', 'string', 'desfazer']]))).said, /nomes voltaram/); assert.deepEqual(named(), plainNames.map((name) => name === 'chat' ? 'papo' : name).sort());
+  assert.match((await world.command(owner, 'emojis', [['acao', 'string', 'desfazer']])).said, /Não há nada para desfazer/);
+});
+
+test('emojis: diz o que o Discord recusou e o que ainda espera a vez', async () => {
+  timing.patience = 400; const { regras, bugs } = world.channels, silent = console.error; console.error = () => {};
+  world.refuse = ({ method, path, body }) => method !== 'PATCH' || !body?.name ? null : path === `/channels/${regras.id}` ? { status: 403, body: { code: 50013, message: 'Missing Permissions' } } : path === `/channels/${bugs.id}` ? { hold: 1500, body: { ...bugs, name: body.name } } : null;
+  const text = textOf(await finished(() => world.click(owner, 'names:apply'))); world.refuse = null; console.error = silent;
+  assert.match(text, /não me deixou mudar: regras\./); assert.match(text, /mudar sozinhos daqui a pouco: bugs\./); assert.equal(world.channels.suporte.name, '🎫・suporte');
+  const mine = () => bot.app.guild.channels.cache.get(bugs.id).name; for (let left = 60; mine() !== '🐞・bugs' && left > 0; left--) await new Promise((done) => setTimeout(done, 50)); assert.equal(mine(), '🐞・bugs', 'muda sozinho quando chega a vez');
 });

@@ -19,7 +19,7 @@ const overwrite = (channel, id) => channel.permission_overwrites.find((entry) =>
 
 test('registra os comandos no servidor', () => {
   const [request] = world.did('PUT', /\/commands$/);
-  assert.match(request.path, new RegExp(`/guilds/${world.guildId}/commands`)); assert.equal(request.body.length, 15);
+  assert.match(request.path, new RegExp(`/guilds/${world.guildId}/commands`)); assert.equal(request.body.length, 16);
 });
 
 test('configurar: guarda canais e cargos e recusa o que é perigoso', async () => {
