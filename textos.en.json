@@ -143,7 +143,7 @@
     "testePendente": "Your request is already with the team. The answer will come by direct message.",
     "testeEspere": "Your last request was not accepted. You can apply again on {data}.",
     "motivo": "**Reason:** {motivo}",
-    "traducaoLigada": "Automatic translation is on: the team reads you in Portuguese and you read them in English. It is done by DeepL; do not send passwords or documents.",
+    "traducaoLigada": "Automatic translation is on: the team reads you in Portuguese and you read them in English. It is done by Claude, an AI; do not send passwords or documents.",
     "traducaoDesligar": "Turn off translation",
     "traducaoDesligada": "Translation is off in this ticket.",
     "traducaoFalhou": "Translation is unavailable right now.",

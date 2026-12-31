@@ -66,21 +66,26 @@ Para escolher à mão, faça nesta ordem. Só quem pode gerenciar o servidor vê
 **Outro idioma.** O espanhol já está traduzido em `textos.es.json`. Para ligar, acrescente esta linha em `idiomas`, no `config.json` (com uma vírgula no fim da linha de cima), e use `/montar`:
 
 ```json
-{ "codigo": "es", "nome": "Español", "bandeira": "🇪🇸", "chat": "chat-es", "deepl": "ES" }
+{ "codigo": "es", "nome": "Español", "bandeira": "🇪🇸", "chat": "chat-es", "traducao": "es-419" }
 ```
 
 ## Tradução dos tickets
 
 Em ticket de quem usa outro idioma, a equipe escreve em português e a pessoa lê no idioma dela; ela responde, e a equipe lê em português. A tradução vem logo abaixo da mensagem original, com um aviso pequeno em cima dizendo que é automática e de qual idioma veio. Links, marcações e código não mudam. Corrigir ou apagar a mensagem corrige ou apaga a tradução. O botão **Desligar tradução** fica no ticket.
 
-Quem traduz é o DeepL, e o texto dos tickets em outro idioma passa por ele; o ticket avisa a pessoa. Tickets em português não saem do Discord. Para ligar:
+Quem traduz é o Claude (modelo Haiku 5.5), pela API da Anthropic. Ele recebe a mensagem e as últimas do mesmo ticket, para entender o assunto; o ticket avisa a pessoa. Tickets em português não saem do Discord. Para ligar:
 
-1. Crie uma conta **API Free** em <https://www.deepl.com/pro-api>. São 500 mil letras por mês.
-2. Na conta, em **API keys**, copie a chave. Ela é secreta, como o token.
-3. No bot-hosting.net, aba **Environment**, crie a variável `DEEPL_KEY`, cole a chave, marque **Secret** e reinicie. No PC, use o `.env`.
-4. `/configurar ver` mostra se ligou e quantas letras já foram usadas.
+1. Entre no [Claude Console](https://platform.claude.com). É uma conta separada do claude.ai.
+2. Em [Workspaces](https://platform.claude.com/settings/workspaces), crie um espaço só para o bot, por exemplo `bot-discord`.
+3. Em [Spend limits](https://platform.claude.com/spending/spend-limits), escolha esse espaço e defina um limite por mês.
+4. Em [Billing](https://platform.claude.com/spending/billing), coloque créditos e deixe a recarga automática desligada.
+5. Em [API keys](https://platform.claude.com/keys/api-keys), crie a chave com **Scope** no espaço do bot, nunca na organização inteira. Ela é secreta, como o token.
+6. No bot-hosting.net, aba **Environment**, crie a variável `ANTHROPIC_API_KEY`, cole a chave, marque **Secret** e reinicie. No PC, use o `.env`.
+7. `/configurar ver` mostra se ligou e quanto já gastou, pela conta do bot. O valor cobrado é o do Console.
 
-Sem a chave, ou se as letras do mês acabarem, o ticket funciona normalmente, só sem tradução.
+**Se a chave vazar**, ela não abre sua conta do Claude nem suas conversas, mas gasta seus créditos. Apague a chave em **API keys**: ela para de funcionar. Depois crie outra.
+
+O bot também tem um limite próprio, para ninguém gastar seus créditos mandando mensagem sem parar: US$ 0,50 por dia, em `traducao.maximoPorDia`, no `config.json`. Sem a chave, sem créditos ou no limite, o ticket funciona normalmente, só sem tradução.
 
 ## Apoiadores e testadores
 

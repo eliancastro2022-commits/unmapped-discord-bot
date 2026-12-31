@@ -3,7 +3,6 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createBot } from './bot.js';
 import { Store } from './db.js';
-import { Translator } from './translator.js';
 
 const at = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 /** bot-hosting.net sets this in every deployment. */
@@ -33,7 +32,10 @@ if (!token) await stop(HOSTED ? 'Falta o token. Na aba Environment, crie a vari�
 await new Promise((done) => createServer().once('error', () => stop('O bot já está ligado em outra janela.')).listen(ONLY_ONE_PORT, '127.0.0.1', done));
 
 store = new Store(at('dados/bot.db'));
-const key = process.env.DEEPL_KEY?.trim();
-if (!key) console.log('Tradução dos tickets desligada: falta a variável DEEPL_KEY.');
-bot = createBot({ store, translator: key ? new Translator({ key }) : null, serverId: process.env.SERVIDOR_ID?.trim(), stop, hint: HOSTED ? '' : ' Deixe esta janela aberta; para desligar, feche-a ou aperte Ctrl+C.' });
+const key = process.env.ANTHROPIC_API_KEY?.trim();
+let translator = null;
+if (!key) console.log('Tradução dos tickets desligada: falta a variável ANTHROPIC_API_KEY.');
+// Loaded only now: if the host has not installed the library of Claude yet, only the translation stays off.
+else try { const { Translator } = await import('./translator.js'); translator = new Translator({ key, store }); } catch (error) { console.error(`Tradução dos tickets desligada: ${error.message}`); }
+bot = createBot({ store, translator, serverId: process.env.SERVIDOR_ID?.trim(), stop, hint: HOSTED ? '' : ' Deixe esta janela aberta; para desligar, feche-a ou aperte Ctrl+C.' });
 await bot.connect(token);

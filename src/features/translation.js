@@ -4,7 +4,7 @@ import { flagOf, HOME, langHere, say, textsOf } from '../languages.js';
 
 /** Which translation belongs to which message, for when somebody corrects or deletes it. */
 const posted = new Map();
-const REMEMBERED = 1000, LONGEST = 1900, HOUR = 3_600_000;
+const REMEMBERED = 1000, REMINDERS = 6, LONGEST = 1900, HOUR = 3_600_000;
 /** Channels already told that it is not working. */
 const failing = new Set();
 let lastAlarm = 0;
@@ -21,9 +21,9 @@ export function translationText({ text, from }, lang) {
 }
 
 /** Null: nothing to translate, or no translator. Undefined: it failed, and the team knows, once an hour. */
-async function translate(app, text, lang) {
+async function translate(app, text, lang, earlier) {
   if (!app.translator) return null;
-  try { return await app.translator.translate(text, lang); } catch (error) {
+  try { return await app.translator.translate(text, lang, earlier); } catch (error) {
     console.error('Tradução:', error.message);
     if (Date.now() - lastAlarm > HOUR) { lastAlarm = Date.now(); await record(app, card('Tradução parada', `Não consegui traduzir: ${error.message}. O texto original continua chegando.`)); }
     return undefined;
@@ -44,14 +44,19 @@ export async function postTranslation(app, channel, text) {
   } catch (error) { console.error('Tradução:', error.message); }
 }
 
+/** The last things said before a message, so that a short answer makes sense. Only what people wrote. */
+const saidBefore = (message, ticket) => [...message.channel.messages.cache.values()]
+  .filter(({ id, author, system, content }) => BigInt(id) < BigInt(message.id) && !author.bot && !system && content).sort((a, b) => a.createdTimestamp - b.createdTimestamp)
+  .slice(-REMINDERS).map(({ author, content }) => `${author.id === ticket.userId ? 'player' : 'team'}: ${content.slice(0, 300)}`);
+
 export async function onTicketMessage(app, message, edited = false) {
   if (!app.translator || message.author.bot || message.system || !message.member || !message.content) return;
   const ticket = app.store.ticketIn(message.channelId);
   if (!ticket?.translate || ticket.lang === HOME) return;
-  const { channel } = message, own = message.author.id === ticket.userId, staff = isStaff(message.member, app.store), before = posted.get(message.id) ?? [];
-  let lang = staff && !own ? ticket.lang : HOME, other = await translate(app, message.content, lang);
+  const { channel } = message, own = message.author.id === ticket.userId, staff = isStaff(message.member, app.store), before = posted.get(message.id) ?? [], earlier = saidBefore(message, ticket);
+  let lang = staff && !own ? ticket.lang : HOME, other = await translate(app, message.content, lang, earlier);
   // Somebody of the team trying it alone, in a ticket of their own: what they write in the language of the team goes the other way.
-  if (other === null && own && staff) { lang = ticket.lang; other = await translate(app, message.content, lang); }
+  if (other === null && own && staff) { lang = ticket.lang; other = await translate(app, message.content, lang, earlier); }
   if (other === undefined) {
     if (!failing.has(channel.id)) { failing.add(channel.id); await channel.send(`-# ${say(ticket.lang, 'traducaoFalhou')}`); }
     return;

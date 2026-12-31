@@ -145,7 +145,7 @@
     "testePendente": "Seu pedido já está com a equipe. A resposta chega no seu privado.",
     "testeEspere": "Seu último pedido não foi aceito. Você pode pedir de novo em {data}.",
     "motivo": "**Motivo:** {motivo}",
-    "traducaoLigada": "Tradução automática ligada: a equipe lê e responde na língua dela, e você lê na sua. Quem traduz é o DeepL; não mande senhas nem documentos.",
+    "traducaoLigada": "Tradução automática ligada: a equipe lê e responde na língua dela, e você lê na sua. Quem traduz é o Claude, uma IA; não mande senhas nem documentos.",
     "traducaoDesligar": "Desligar tradução",
     "traducaoDesligada": "Tradução desligada neste ticket.",
     "traducaoFalhou": "Tradução indisponível agora.",

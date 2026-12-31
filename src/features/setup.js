@@ -84,13 +84,13 @@ export function check(app) {
 
 const KINDS = { inicio: ['welcome_panel', (app) => welcomePanel(app)], regras: ['rules_panel', () => rulesPanel()], cargos: ['roles_panel', (app) => rolesPanel(app.store)], tickets: ['tickets_panel', () => ticketsPanel()] };
 
-/** Whether the tickets are translated, and how much of the month is left. */
+/** Whether the tickets are translated, and what it is costing. */
 async function translation(app) {
   if (!MANY) return { line: null };
-  if (!app.translator) return { line: '▫️ Tradução dos tickets: desligada. Para ligar, crie a variável DEEPL_KEY na hospedagem' };
+  if (!app.translator) return { line: '▫️ Tradução dos tickets: desligada. Para ligar, crie a variável ANTHROPIC_API_KEY na hospedagem' };
   try {
-    const { used, limit } = await app.translator.usage(), number = (value) => value.toLocaleString('pt-BR');
-    return { line: `✅ Tradução dos tickets: ligada, ${number(used)} de ${number(limit)} letras usadas neste mês` };
+    const { today, month, limit } = await app.translator.usage(), dollars = (value) => `US$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return { line: `✅ Tradução dos tickets: ligada. Gasto estimado: ${dollars(month)} neste mês, ${dollars(today)} hoje (limite de ${dollars(limit)} por dia)` };
   } catch (error) { return { line: '▫️ Tradução dos tickets: parada', problem: `Tradução dos tickets: ${error.message}.` }; }
 }
 

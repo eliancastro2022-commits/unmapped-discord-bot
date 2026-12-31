@@ -1,8 +1,8 @@
 {
   "cor": "#C8743A",
   "idiomas": [
-    { "codigo": "pt", "nome": "Português", "bandeira": "🇧🇷", "chat": "chat", "deepl": "PT-BR" },
-    { "codigo": "en", "nome": "English", "bandeira": "🇺🇸", "chat": "chat-en", "deepl": "EN-US" }
+    { "codigo": "pt", "nome": "Português", "bandeira": "🇧🇷", "chat": "chat", "traducao": "pt-BR" },
+    { "codigo": "en", "nome": "English", "bandeira": "🇺🇸", "chat": "chat-en", "traducao": "en-US" }
   ],
   "filtro": {
     "ligado": true,
@@ -22,6 +22,7 @@
     ]
   },
   "tickets": { "maximoAbertosPorPessoa": 1 },
+  "traducao": { "maximoPorDia": 0.5 },
   "testes": { "diasParaPedirDeNovo": 14 },
   "sugestoes": { "votos": ["👍", "👎"] }
 }

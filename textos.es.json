@@ -143,7 +143,7 @@
     "testePendente": "Tu solicitud ya está con el equipo. La respuesta llegará por mensaje privado.",
     "testeEspere": "Tu última solicitud no fue aceptada. Puedes volver a pedirlo el {data}.",
     "motivo": "**Motivo:** {motivo}",
-    "traducaoLigada": "Traducción automática activada: el equipo te lee en portugués y tú lo lees en español. La hace DeepL; no envíes contraseñas ni documentos.",
+    "traducaoLigada": "Traducción automática activada: el equipo te lee en portugués y tú lo lees en español. La hace Claude, una IA; no envíes contraseñas ni documentos.",
     "traducaoDesligar": "Desactivar traducción",
     "traducaoDesligada": "La traducción está desactivada en este ticket.",
     "traducaoFalhou": "Traducción no disponible ahora.",

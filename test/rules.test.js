@@ -106,8 +106,8 @@ test('um arquivo de memória de antes dos idiomas continua valendo', () => {
 });
 
 test('tradução: links, marcações e código não são traduzidos e voltam iguais', () => {
-  const text = 'Olá <@123>, veja https://a.com/?x=1&y=2 em <#9> & rode `npm <i>`\n<:ok:55> 1 < 2'; assert.equal(unpack(pack(text)), text);
-  assert.match(pack(text), /<x>&lt;@123&gt;<\/x>/); assert.match(pack(text), /<x>https:\/\/a\.com\/\?x=1&amp;y=2<\/x>/); assert.match(pack(text), /1 &lt; 2$/);
+  const text = 'Olá <@123>, veja https://a.com/?x=1&y=2 em <#9> & rode `npm <i>`\n<:ok:55> 1 < 2 ⟦7⟧', { text: packed, fixed } = pack(text); assert.equal(unpack(packed, fixed), text);
+  assert.equal(packed, 'Olá ⟦0⟧, veja ⟦1⟧ em ⟦2⟧ & rode ⟦3⟧\n⟦4⟧ 1 < 2 ⟦5⟧'); assert.equal(unpack('Hi ⟦0⟧⟦9⟧', ['<@1>', 'https://a.com']), 'Hi <@1> https://a.com', 'inventada some, esquecida vai para o fim');
   const [one] = translationText({ text: 'Hi', from: 'pt' }, 'en'); assert.equal(one, '-# 🇺🇸 Automatic translation from Portuguese\nHi'); assert.match(translationText({ text: 'Oi', from: 'ja' }, 'pt')[0], /^-# 🇧🇷 Tradução automática\nOi$/);
   const long = translationText({ text: 'palavra '.repeat(480), from: 'en' }, 'pt'); assert.ok(long.length > 1 && long.every((part) => part.length <= 2000)); assert.equal(long.join(' ').match(/palavra/g).length, 480);
 });
